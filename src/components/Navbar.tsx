@@ -1,4 +1,4 @@
-import { Search, Menu, X, Plane, User, LogOut, Shield, Settings } from "lucide-react";
+import { Search, Menu, X, Plane, User, LogOut, Shield, Settings, Briefcase } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -74,7 +74,7 @@ const REVIEWS_SUBCATEGORY_SLUGS = [
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const { user, isAdmin, isAuthor, signOut } = useAuth();
+  const { user, isAdmin, isAuthor, isHR, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const isAdminPage = location.pathname.startsWith('/admin');
@@ -410,6 +410,12 @@ const Navbar = () => {
                     <DropdownMenuItem onClick={() => navigate('/cms')} className="cursor-pointer hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground">
                       <Plane className="mr-2 h-4 w-4" />
                       <span>CMS Dashboard</span>
+                    </DropdownMenuItem>
+                  )}
+                  {isHR && (
+                    <DropdownMenuItem onClick={() => navigate('/hr')} className="cursor-pointer hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground">
+                      <Briefcase className="mr-2 h-4 w-4" />
+                      <span>HR Dashboard</span>
                     </DropdownMenuItem>
                   )}
                   

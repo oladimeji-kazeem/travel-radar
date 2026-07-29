@@ -19,6 +19,8 @@ import NotFound from "./pages/NotFound.tsx";
 import Unauthorized from "./pages/Unauthorized.tsx";
 import { InternalRoute } from "./components/InternalRoute.tsx";
 import Profile from "./pages/Profile.tsx";
+import Careers from "./pages/Careers.tsx";
+import HRDashboard from "./pages/hr/HRDashboard.tsx";
 
 const queryClient = new QueryClient();
 
@@ -84,6 +86,8 @@ const App = () => (
               <Route path="/admin" element={<InternalRoute><AdminDashboard /></InternalRoute>} />
               <Route path="/cms" element={<InternalRoute><CMSDashboard /></InternalRoute>} />
               <Route path="/cms-request" element={<InternalRoute><CMSAccessRequest /></InternalRoute>} />
+              <Route path="/hr" element={<InternalRoute><HRDashboard /></InternalRoute>} />
+              <Route path="/careers" element={<Careers />} />
               <Route path="/unauthorized" element={<Unauthorized />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
