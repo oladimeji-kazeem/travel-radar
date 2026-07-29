@@ -4,10 +4,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { Clock, ArrowLeft, User } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Helmet } from "react-helmet-async";
 import FirebaseBackground from "@/components/FirebaseBackground";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ScrollReveal from "@/components/ScrollReveal";
+import { ArticleComments } from "@/components/ArticleComments";
+import { Bookmark, BookmarkCheck } from "lucide-react";
+import { toast } from "sonner";
 
 const ArticlePage = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -25,6 +30,69 @@ const ArticlePage = () => {
       return data;
     },
     enabled: !!slug,
+  });
+
+  useEffect(() => {
+    if (slug) {
+      window.scrollTo(0, 0);
+      
+      // Increment view count via RPC
+      const trackView = async () => {
+        try {
+          await supabase.rpc('increment_view_count', { article_slug: slug });
+        } catch (error) {
+          console.error("Failed to increment view count:", error);
+        }
+      };
+      
+      trackView();
+    }
+  }, [slug]);
+
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  const { data: isBookmarked, isLoading: bookmarkLoading } = useQuery({
+    queryKey: ["bookmark", article?.id],
+    queryFn: async () => {
+      if (!user || !article?.id) return false;
+      const { data, error } = await supabase
+        .from("bookmarks")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("article_id", article.id)
+        .maybeSingle();
+      if (error) throw error;
+      return !!data;
+    },
+    enabled: !!user && !!article?.id,
+  });
+
+  const toggleBookmarkMutation = useMutation({
+    mutationFn: async () => {
+      if (!user) throw new Error("Please sign in to bookmark articles.");
+      if (isBookmarked) {
+        const { error } = await supabase
+          .from("bookmarks")
+          .delete()
+          .eq("user_id", user.id)
+          .eq("article_id", article!.id);
+        if (error) throw error;
+        return false;
+      } else {
+        const { error } = await supabase
+          .from("bookmarks")
+          .insert({ user_id: user.id, article_id: article!.id });
+        if (error) throw error;
+        return true;
+      }
+    },
+    onSuccess: (newValue) => {
+      queryClient.invalidateQueries({ queryKey: ["bookmark", article?.id] });
+      if (newValue) toast.success("Article saved to bookmarks!");
+      else toast.success("Removed from bookmarks");
+    },
+    onError: (err: any) => toast.error(err.message),
   });
 
   const { data: relatedArticles } = useQuery({
@@ -46,6 +114,16 @@ const ArticlePage = () => {
 
   return (
     <div className="min-h-screen relative">
+      {article && (
+        <Helmet>
+          <title>{article.seo_title || `${article.title} - Travel Radar`}</title>
+          <meta name="description" content={article.seo_description || article.excerpt || ""} />
+          {article.seo_keywords && <meta name="keywords" content={article.seo_keywords} />}
+          <meta property="og:title" content={article.seo_title || article.title} />
+          <meta property="og:description" content={article.seo_description || article.excerpt || ""} />
+          {article.image_url && <meta property="og:image" content={article.image_url} />}
+        </Helmet>
+      )}
       <FirebaseBackground />
       <Navbar />
       <main className="container py-8">
@@ -74,17 +152,34 @@ const ArticlePage = () => {
                 <h1 className="font-heading font-extrabold text-3xl md:text-4xl text-foreground leading-tight mb-4">
                   {article.title}
                 </h1>
-                <div className="flex items-center gap-4 text-sm text-muted-foreground mb-8">
-                  <span className="flex items-center gap-1.5">
-                    <User className="w-4 h-4" />
-                    {article.author_name || "Travel Radar"}
-                  </span>
-                  {article.published_at && (
+                <div className="flex items-center gap-4 text-sm text-muted-foreground mb-8 justify-between">
+                  <div className="flex items-center gap-4">
                     <span className="flex items-center gap-1.5">
-                      <Clock className="w-4 h-4" />
-                      {format(new Date(article.published_at), "d MMM yyyy")}
+                      <User className="w-4 h-4" />
+                      {article.author_name || "Travel Radar"}
                     </span>
-                  )}
+                    {article.published_at && (
+                      <span className="flex items-center gap-1.5">
+                        <Clock className="w-4 h-4" />
+                        {format(new Date(article.published_at), "d MMM yyyy")}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => toggleBookmarkMutation.mutate()}
+                    disabled={toggleBookmarkMutation.isPending || bookmarkLoading}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-colors ${
+                      isBookmarked
+                        ? "bg-primary/10 border-primary/20 text-primary hover:bg-primary/20"
+                        : "bg-card border-border text-muted-foreground hover:bg-accent"
+                    }`}
+                  >
+                    {isBookmarked ? (
+                      <><BookmarkCheck className="w-4 h-4" /> Saved</>
+                    ) : (
+                      <><Bookmark className="w-4 h-4" /> Save</>
+                    )}
+                  </button>
                 </div>
                 {article.image_url && (
                   <img
@@ -101,6 +196,8 @@ const ArticlePage = () => {
                 <div className="prose prose-lg max-w-none text-foreground leading-relaxed whitespace-pre-wrap">
                   {article.content}
                 </div>
+
+                <ArticleComments articleId={article.id} />
               </article>
             </ScrollReveal>
           ) : (

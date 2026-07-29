@@ -8,7 +8,10 @@ interface AuthContextType {
   loading: boolean;
   roles: string[];
   isAdmin: boolean;
+  isRegionalEditor: boolean;
   isContentManager: boolean;
+  isAuthor: boolean;
+  isInternal: boolean;
   signOut: () => Promise<void>;
 }
 
@@ -18,7 +21,10 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   roles: [],
   isAdmin: false,
+  isRegionalEditor: false,
   isContentManager: false,
+  isAuthor: false,
+  isInternal: false,
   signOut: async () => {},
 });
 
@@ -76,7 +82,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         loading,
         roles,
         isAdmin: roles.includes("admin"),
-        isContentManager: roles.includes("content_manager") || roles.includes("admin"),
+        isRegionalEditor: roles.includes("regional_editor") || roles.includes("admin"),
+        isContentManager: roles.includes("content_manager") || roles.includes("regional_editor") || roles.includes("admin"),
+        isAuthor: roles.includes("author") || roles.includes("content_manager") || roles.includes("regional_editor") || roles.includes("admin"),
+        isInternal: user?.email?.endsWith("@travelradar.aero") || false,
         signOut,
       }}
     >

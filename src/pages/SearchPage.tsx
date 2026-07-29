@@ -9,35 +9,44 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ScrollReveal from "@/components/ScrollReveal";
 
+const ITEMS_PER_PAGE = 10;
+
 const SearchPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQuery = searchParams.get("q") || "";
   const [inputValue, setInputValue] = useState(initialQuery);
+  const [page, setPage] = useState(1);
 
   const query = searchParams.get("q") || "";
 
-  const { data: results, isLoading } = useQuery({
-    queryKey: ["search", query],
+  const { data: resultsData, isLoading } = useQuery({
+    queryKey: ["search", query, page],
     queryFn: async () => {
-      if (!query.trim()) return [];
+      if (!query.trim()) return { data: [], count: 0 };
+      const from = (page - 1) * ITEMS_PER_PAGE;
+      const to = from + ITEMS_PER_PAGE - 1;
       const searchTerm = `%${query.trim()}%`;
-      const { data, error } = await supabase
+      const { data, count, error } = await supabase
         .from("articles")
-        .select("*, categories(name, slug)")
+        .select("*, categories(name, slug)", { count: "exact" })
         .eq("is_published", true)
         .or(`title.ilike.${searchTerm},excerpt.ilike.${searchTerm},content.ilike.${searchTerm}`)
         .order("published_at", { ascending: false })
-        .limit(20);
+        .range(from, to);
       if (error) throw error;
-      return data;
+      return { data, count };
     },
     enabled: !!query.trim(),
   });
+
+  const results = resultsData?.data;
+  const totalPages = Math.ceil((resultsData?.count || 0) / ITEMS_PER_PAGE);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (inputValue.trim()) {
       setSearchParams({ q: inputValue.trim() });
+      setPage(1);
     }
   };
 
@@ -190,6 +199,35 @@ const SearchPage = () => {
               </p>
             </div>
           </ScrollReveal>
+        )}
+
+        {/* Pagination Controls */}
+        {!isLoading && totalPages > 1 && (
+          <div className="mt-12 flex justify-center items-center gap-4">
+            <button
+              onClick={() => {
+                setPage(p => Math.max(1, p - 1));
+                window.scrollTo(0, 0);
+              }}
+              disabled={page === 1}
+              className="px-4 py-2 bg-muted text-foreground text-sm font-semibold rounded-lg hover:bg-muted/80 disabled:opacity-50 transition-colors"
+            >
+              Previous
+            </button>
+            <span className="text-sm font-medium text-muted-foreground">
+              Page {page} of {totalPages}
+            </span>
+            <button
+              onClick={() => {
+                setPage(p => Math.min(totalPages, p + 1));
+                window.scrollTo(0, 0);
+              }}
+              disabled={page === totalPages}
+              className="px-4 py-2 bg-muted text-foreground text-sm font-semibold rounded-lg hover:bg-muted/80 disabled:opacity-50 transition-colors"
+            >
+              Next
+            </button>
+          </div>
         )}
       </main>
       <Footer />

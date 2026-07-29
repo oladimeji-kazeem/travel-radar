@@ -22,6 +22,9 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
   const [imageUrl, setImageUrl] = useState(article?.image_url || "");
   const [categoryId, setCategoryId] = useState(article?.category_id || "");
   const [isPublished, setIsPublished] = useState(article?.is_published || false);
+  const [seoTitle, setSeoTitle] = useState(article?.seo_title || "");
+  const [seoDescription, setSeoDescription] = useState(article?.seo_description || "");
+  const [seoKeywords, setSeoKeywords] = useState(article?.seo_keywords || "");
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -63,6 +66,9 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
         author_name: user?.user_metadata?.full_name || user?.email,
         is_published: isPublished,
         published_at: isPublished ? (article?.published_at || new Date().toISOString()) : null,
+        seo_title: seoTitle || null,
+        seo_description: seoDescription || null,
+        seo_keywords: seoKeywords || null,
       };
 
       if (article) {
@@ -186,6 +192,25 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
               <label className="text-sm font-medium text-foreground mb-1.5 block">Content</label>
               <textarea value={content} onChange={(e) => setContent(e.target.value)} className={`${inputClass} min-h-[250px] resize-y`} placeholder="Full article content..." />
             </div>
+
+            <div className="border-t border-border pt-6 mt-2">
+              <h3 className="font-heading font-bold text-lg text-foreground mb-4">SEO Settings</h3>
+              <div className="flex flex-col gap-5">
+                <div>
+                  <label className="text-sm font-medium text-foreground mb-1.5 block">SEO Title</label>
+                  <input type="text" value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} className={inputClass} placeholder="Custom title for search engines (optional)" />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-foreground mb-1.5 block">SEO Description</label>
+                  <textarea value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} className={`${inputClass} min-h-[80px] resize-y`} placeholder="Meta description for search results (optional)" />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-foreground mb-1.5 block">SEO Keywords</label>
+                  <input type="text" value={seoKeywords} onChange={(e) => setSeoKeywords(e.target.value)} className={inputClass} placeholder="Comma-separated keywords (optional)" />
+                </div>
+              </div>
+            </div>
+
             <div className="flex items-center gap-3">
               <input type="checkbox" id="published" checked={isPublished} onChange={(e) => setIsPublished(e.target.checked)} className="w-4 h-4 accent-primary" />
               <label htmlFor="published" className="text-sm font-medium text-foreground">Publish immediately</label>

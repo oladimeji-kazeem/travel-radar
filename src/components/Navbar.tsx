@@ -1,6 +1,6 @@
 import { Search, Menu, X, Plane } from "lucide-react";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -66,8 +66,12 @@ const REVIEWS_SUBCATEGORY_SLUGS = [
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const { user, signOut } = useAuth();
+  const { user, isAdmin, isAuthor, signOut } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isAdminPage = location.pathname.startsWith('/admin');
+  const isCmsPage = location.pathname.startsWith('/cms');
+  const isPortalPage = isAdminPage || isCmsPage;
 
   const { data: categories } = useQuery({
     queryKey: ["navbar-categories"],
@@ -105,22 +109,38 @@ const Navbar = () => {
     cat.slug !== "aviation" && 
     cat.slug !== "airlines" &&
     cat.slug !== "travel" &&
-    cat.slug !== "incidents"
+    cat.slug !== "incidents" &&
+    cat.slug !== "breaking-news"
   ) || [];
+
+  const breakingNewsCategory = categories?.find(cat => cat.slug === "breaking-news");
 
   return (
     <header className="sticky top-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border">
       <div className="container flex items-center justify-between h-16 gap-4">
-        <Link to="/" className="flex items-center gap-3">
+        <Link to="/" className="flex items-center gap-3 shrink-0">
           <img src={logo} alt="Travel Radar" className="w-9 h-9" width={36} height={36} />
-          <span className="font-heading font-bold text-lg text-foreground hidden sm:block">
+          <span className="font-heading font-bold text-lg text-foreground hidden sm:block shrink-0">
             Travel Radar
           </span>
         </Link>
 
         <div className="hidden lg:flex items-center gap-1">
-          <NavigationMenu>
-            <NavigationMenuList>
+          {!isPortalPage && (
+            <NavigationMenu>
+              <NavigationMenuList>
+              {/* Breaking News First */}
+              {breakingNewsCategory && (
+                <NavigationMenuItem>
+                  <Link
+                    to={`/category/${breakingNewsCategory.slug}`}
+                    className="group inline-flex h-10 w-max items-center justify-center rounded-md px-3 py-2 text-sm font-bold text-red-600 transition-colors hover:bg-accent hover:text-red-700 focus:bg-accent focus:outline-none"
+                  >
+                    {breakingNewsCategory.name}
+                  </Link>
+                </NavigationMenuItem>
+              )}
+              
               {/* Aviation Dropdown */}
               <NavigationMenuItem>
                 <NavigationMenuTrigger className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
@@ -217,91 +237,111 @@ const Navbar = () => {
                 </NavigationMenuContent>
               </NavigationMenuItem>
               
-              {/* Aircraft Sales Dropdown */}
+              {/* Commercials Dropdown (Mega Menu) */}
               <NavigationMenuItem>
                 <NavigationMenuTrigger className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
-                  Aircraft Sales
+                  Commercials
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
-                  <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px]">
-                    {aircraftSalesSubcategories.map((subcat) => (
-                      <li key={subcat.slug}>
-                        <Link
-                          to={`/category/${subcat.slug}`}
-                          className="block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
-                        >
-                          <div className="text-sm font-semibold leading-none">{subcat.name}</div>
-                          <p className="line-clamp-2 text-xs leading-snug text-muted-foreground mt-1.5">
-                            {subcat.description}
-                          </p>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </NavigationMenuContent>
-              </NavigationMenuItem>
-              
-              {/* Deals & Points Dropdown */}
-              <NavigationMenuItem>
-                <NavigationMenuTrigger className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
-                  Deals & Points
-                </NavigationMenuTrigger>
-                <NavigationMenuContent>
-                  <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px]">
-                    {dealsSubcategories.map((subcat) => (
-                      <li key={subcat.slug}>
-                        <Link
-                          to={`/category/${subcat.slug}`}
-                          className="block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
-                        >
-                          <div className="text-sm font-semibold leading-none">{subcat.name}</div>
-                          <p className="line-clamp-2 text-xs leading-snug text-muted-foreground mt-1.5">
-                            {subcat.description}
-                          </p>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="p-6 w-[400px] md:w-[700px] lg:w-[900px] grid grid-cols-1 md:grid-cols-3 gap-8">
+                    {/* Column 1: Aircraft Sales */}
+                    <div>
+                      <h4 className="font-heading font-bold text-foreground mb-4 flex items-center gap-2 border-b border-border pb-2">
+                        <span className="w-1.5 h-4 bg-primary rounded-full"></span>
+                        Aircraft Sales
+                      </h4>
+                      <ul className="flex flex-col gap-1">
+                        {aircraftSalesSubcategories.map((subcat) => (
+                          <li key={subcat.slug}>
+                            <Link
+                              to={`/category/${subcat.slug}`}
+                              className="block select-none rounded-md p-2.5 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
+                            >
+                              <div className="text-sm font-semibold leading-none">{subcat.name}</div>
+                              <p className="line-clamp-2 text-xs leading-snug text-muted-foreground mt-1.5">
+                                {subcat.description}
+                              </p>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    
+                    {/* Column 2: Deals & Points */}
+                    <div>
+                      <h4 className="font-heading font-bold text-foreground mb-4 flex items-center gap-2 border-b border-border pb-2">
+                        <span className="w-1.5 h-4 bg-primary rounded-full"></span>
+                        Deals & Points
+                      </h4>
+                      <ul className="flex flex-col gap-1">
+                        {dealsSubcategories.map((subcat) => (
+                          <li key={subcat.slug}>
+                            <Link
+                              to={`/category/${subcat.slug}`}
+                              className="block select-none rounded-md p-2.5 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
+                            >
+                              <div className="text-sm font-semibold leading-none">{subcat.name}</div>
+                              <p className="line-clamp-2 text-xs leading-snug text-muted-foreground mt-1.5">
+                                {subcat.description}
+                              </p>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    {/* Column 3: Reviews */}
+                    <div>
+                      <h4 className="font-heading font-bold text-foreground mb-4 flex items-center gap-2 border-b border-border pb-2">
+                        <span className="w-1.5 h-4 bg-primary rounded-full"></span>
+                        Reviews
+                      </h4>
+                      <ul className="flex flex-col gap-1">
+                        {reviewsSubcategories.map((subcat) => (
+                          <li key={subcat.slug}>
+                            <Link
+                              to={`/category/${subcat.slug}`}
+                              className="block select-none rounded-md p-2.5 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
+                            >
+                              <div className="text-sm font-semibold leading-none">{subcat.name}</div>
+                              <p className="line-clamp-2 text-xs leading-snug text-muted-foreground mt-1.5">
+                                {subcat.description}
+                              </p>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
                 </NavigationMenuContent>
               </NavigationMenuItem>
 
-              {/* Reviews Dropdown */}
-              <NavigationMenuItem>
-                <NavigationMenuTrigger className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
-                  Reviews
-                </NavigationMenuTrigger>
-                <NavigationMenuContent>
-                  <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px]">
-                    {reviewsSubcategories.map((subcat) => (
-                      <li key={subcat.slug}>
-                        <Link
-                          to={`/category/${subcat.slug}`}
-                          className="block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
-                        >
-                          <div className="text-sm font-semibold leading-none">{subcat.name}</div>
-                          <p className="line-clamp-2 text-xs leading-snug text-muted-foreground mt-1.5">
-                            {subcat.description}
-                          </p>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                </NavigationMenuContent>
-              </NavigationMenuItem>
               
-              {/* Other Categories */}
-              {otherCategories.map((cat) => (
-                <NavigationMenuItem key={cat.slug}>
-                  <Link
-                    to={`/category/${cat.slug}`}
-                    className="group inline-flex h-10 w-max items-center justify-center rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-primary focus:bg-accent focus:text-primary focus:outline-none disabled:pointer-events-none disabled:opacity-50"
-                  >
-                    {cat.name}
-                  </Link>
+              {/* Other Categories (Grouped into More) */}
+              {otherCategories.length > 0 && (
+                <NavigationMenuItem>
+                  <NavigationMenuTrigger className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors">
+                    More
+                  </NavigationMenuTrigger>
+                  <NavigationMenuContent>
+                    <ul className="grid w-[250px] gap-2 p-4">
+                      {otherCategories.map((cat) => (
+                        <li key={cat.slug}>
+                          <Link
+                            to={`/category/${cat.slug}`}
+                            className="block select-none rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground"
+                          >
+                            <div className="text-sm font-semibold leading-none">{cat.name}</div>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </NavigationMenuContent>
                 </NavigationMenuItem>
-              ))}
+              )}
             </NavigationMenuList>
           </NavigationMenu>
+          )}
         </div>
 
         <div className="flex items-center gap-3">
@@ -316,12 +356,24 @@ const Navbar = () => {
             />
           </form>
           {user ? (
-            <button
-              onClick={() => signOut()}
-              className="hidden sm:inline-flex items-center px-4 py-2 bg-muted text-foreground text-sm font-semibold rounded-lg hover:bg-muted/80 transition-colors"
-            >
-              Sign Out
-            </button>
+            <div className="hidden sm:flex items-center gap-2">
+              {isAdmin && (
+                <Link to="/admin" className="px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-primary transition-colors">
+                  IT Admin
+                </Link>
+              )}
+              {isAuthor && !isPortalPage && (
+                <Link to="/cms" className="px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-primary transition-colors">
+                  CMS
+                </Link>
+              )}
+              <button
+                onClick={() => signOut()}
+                className="inline-flex items-center px-4 py-2 bg-muted text-foreground text-sm font-semibold rounded-lg hover:bg-muted/80 transition-colors"
+              >
+                Sign Out
+              </button>
+            </div>
           ) : (
             <Link
               to="/auth"
@@ -337,9 +389,20 @@ const Navbar = () => {
       </div>
 
       {menuOpen && (
-        <div className="lg:hidden border-t border-border bg-card/95 backdrop-blur-xl">
+        <div className="lg:hidden border-t border-border bg-card/95 backdrop-blur-xl max-h-[80vh] overflow-y-auto">
           <nav className="container py-4 flex flex-col gap-1">
-            {categories?.map((cat) => (
+            {/* Breaking News First on Mobile */}
+            {breakingNewsCategory && (
+              <Link
+                to={`/category/${breakingNewsCategory.slug}`}
+                onClick={() => setMenuOpen(false)}
+                className="px-3 py-2.5 text-sm font-bold text-red-600 transition-colors rounded-md hover:bg-accent hover:text-red-700"
+              >
+                {breakingNewsCategory.name}
+              </Link>
+            )}
+            
+            {categories?.filter(cat => cat.slug !== "breaking-news").map((cat) => (
               <Link
                 key={cat.slug}
                 to={`/category/${cat.slug}`}

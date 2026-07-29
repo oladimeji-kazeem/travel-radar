@@ -1,4 +1,5 @@
 import { useParams, Link } from "react-router-dom";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
@@ -8,8 +9,11 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ScrollReveal from "@/components/ScrollReveal";
 
+const ITEMS_PER_PAGE = 9;
+
 const CategoryPage = () => {
   const { slug } = useParams<{ slug: string }>();
+  const [page, setPage] = useState(1);
 
   const { data: category } = useQuery({
     queryKey: ["category", slug],
@@ -25,20 +29,26 @@ const CategoryPage = () => {
     enabled: !!slug,
   });
 
-  const { data: articles, isLoading } = useQuery({
-    queryKey: ["category-articles", category?.id],
+  const { data: articlesData, isLoading } = useQuery({
+    queryKey: ["category-articles", category?.id, page],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const from = (page - 1) * ITEMS_PER_PAGE;
+      const to = from + ITEMS_PER_PAGE - 1;
+      const { data, count, error } = await supabase
         .from("articles")
-        .select("*")
+        .select("*", { count: "exact" })
         .eq("category_id", category!.id)
         .eq("is_published", true)
-        .order("published_at", { ascending: false });
+        .order("published_at", { ascending: false })
+        .range(from, to);
       if (error) throw error;
-      return data;
+      return { articles: data, count };
     },
     enabled: !!category?.id,
   });
+
+  const articles = articlesData?.articles;
+  const totalPages = Math.ceil((articlesData?.count || 0) / ITEMS_PER_PAGE);
 
   return (
     <div className="min-h-screen relative">
@@ -118,6 +128,35 @@ const CategoryPage = () => {
           <div className="text-center py-20 bg-card rounded-2xl border border-border">
             <h2 className="font-heading font-bold text-xl text-foreground mb-2">No articles yet</h2>
             <p className="text-muted-foreground">Check back soon for the latest news in this category.</p>
+          </div>
+        )}
+
+        {/* Pagination Controls */}
+        {!isLoading && totalPages > 1 && (
+          <div className="mt-12 flex justify-center items-center gap-4">
+            <button
+              onClick={() => {
+                setPage(p => Math.max(1, p - 1));
+                window.scrollTo(0, 0);
+              }}
+              disabled={page === 1}
+              className="px-4 py-2 bg-muted text-foreground text-sm font-semibold rounded-lg hover:bg-muted/80 disabled:opacity-50 transition-colors"
+            >
+              Previous
+            </button>
+            <span className="text-sm font-medium text-muted-foreground">
+              Page {page} of {totalPages}
+            </span>
+            <button
+              onClick={() => {
+                setPage(p => Math.min(totalPages, p + 1));
+                window.scrollTo(0, 0);
+              }}
+              disabled={page === totalPages}
+              className="px-4 py-2 bg-muted text-foreground text-sm font-semibold rounded-lg hover:bg-muted/80 disabled:opacity-50 transition-colors"
+            >
+              Next
+            </button>
           </div>
         )}
       </main>

@@ -21,6 +21,25 @@
 
   <body>
     <div id="root"></div>
+    <div id="error-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); color: white; padding: 20px; z-index: 9999; font-family: monospace; overflow: auto;">
+      <h1 style="color: #ff5555;">Runtime Error</h1>
+      <pre id="error-message" style="white-space: pre-wrap; word-wrap: break-word;"></pre>
+      <button onclick="document.getElementById('error-overlay').style.display='none'" style="margin-top: 20px; padding: 10px 20px; background: #333; color: white; border: none; cursor: pointer;">Dismiss</button>
+    </div>
+    <script>
+      window.addEventListener('error', function(e) {
+        var overlay = document.getElementById('error-overlay');
+        var msg = document.getElementById('error-message');
+        overlay.style.display = 'block';
+        msg.textContent = e.message + '\n\n' + e.filename + ':' + e.lineno + ':' + e.colno + '\n\n' + (e.error && e.error.stack ? e.error.stack : '');
+      });
+      window.addEventListener('unhandledrejection', function(e) {
+        var overlay = document.getElementById('error-overlay');
+        var msg = document.getElementById('error-message');
+        overlay.style.display = 'block';
+        msg.textContent = 'Unhandled Promise Rejection: ' + (e.reason && e.reason.stack ? e.reason.stack : e.reason);
+      });
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
