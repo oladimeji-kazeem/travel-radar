@@ -7,6 +7,14 @@ import { Users, Shield, Activity, BarChart, ShieldAlert } from "lucide-react";
 import FirebaseBackground from "@/components/FirebaseBackground";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 
 import { RolesManager } from "./RolesManager";
 import { AnalyticsDashboard } from "./AnalyticsDashboard";
@@ -16,9 +24,13 @@ const AdminDashboard = () => {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<"requests" | "users" | "roles" | "analytics">("requests");
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  
+  const [requestsPage, setRequestsPage] = useState(1);
+  const [usersPage, setUsersPage] = useState(1);
+  const ITEMS_PER_PAGE = 20;
 
   // Queries
-  const { data: users, isLoading: usersLoading } = useQuery({
+  const { data: users, isLoading: usersLoading, error: usersError } = useQuery({
     queryKey: ["admin-users"],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_all_users');
@@ -28,7 +40,7 @@ const AdminDashboard = () => {
     enabled: isAdmin,
   });
 
-  const { data: roleRequests, isLoading: requestsLoading } = useQuery({
+  const { data: roleRequests, isLoading: requestsLoading, error: requestsError } = useQuery({
     queryKey: ["admin-role-requests"],
     queryFn: async () => {
       const { data, error } = await supabase.rpc('get_pending_role_requests');
@@ -87,7 +99,17 @@ const AdminDashboard = () => {
     );
   }
 
-  // Removed inline analytics derivations
+  const handleTabChange = (tab: "requests" | "users" | "roles" | "analytics") => {
+    setActiveTab(tab);
+    setRequestsPage(1);
+    setUsersPage(1);
+  };
+
+  const paginatedRequests = roleRequests?.slice((requestsPage - 1) * ITEMS_PER_PAGE, requestsPage * ITEMS_PER_PAGE) || [];
+  const totalRequestsPages = Math.ceil((roleRequests?.length || 0) / ITEMS_PER_PAGE);
+
+  const paginatedUsers = users?.slice((usersPage - 1) * ITEMS_PER_PAGE, usersPage * ITEMS_PER_PAGE) || [];
+  const totalUsersPages = Math.ceil((users?.length || 0) / ITEMS_PER_PAGE);
 
   return (
     <div className="min-h-screen relative flex flex-col bg-background selection:bg-primary/20">
@@ -105,7 +127,7 @@ const AdminDashboard = () => {
           </div>
 
           <button
-            onClick={() => setActiveTab("requests")}
+            onClick={() => handleTabChange("requests")}
             className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 font-medium ${
               activeTab === "requests" 
                 ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 scale-[1.02]" 
@@ -119,7 +141,7 @@ const AdminDashboard = () => {
           {isAdmin && (
             <>
               <button
-                onClick={() => setActiveTab("users")}
+                onClick={() => handleTabChange("users")}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 font-medium ${
                   activeTab === "users" 
                     ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 scale-[1.02]" 
@@ -131,7 +153,7 @@ const AdminDashboard = () => {
               </button>
 
               <button
-                onClick={() => setActiveTab("roles")}
+                onClick={() => handleTabChange("roles")}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 font-medium ${
                   activeTab === "roles" 
                     ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 scale-[1.02]" 
@@ -143,7 +165,7 @@ const AdminDashboard = () => {
               </button>
               
               <button
-                onClick={() => setActiveTab("analytics")}
+                onClick={() => handleTabChange("analytics")}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 font-medium ${
                   activeTab === "analytics" 
                     ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 scale-[1.02]" 
@@ -183,7 +205,15 @@ const AdminDashboard = () => {
                     <tbody>
                       {requestsLoading ? (
                         <tr><td colSpan={4} className="p-12 text-center text-muted-foreground animate-pulse">Loading requests...</td></tr>
-                      ) : roleRequests?.length === 0 ? (
+                      ) : requestsError ? (
+                        <tr>
+                          <td colSpan={4} className="p-16 text-center text-destructive">
+                            <ShieldAlert className="w-12 h-12 mb-4 mx-auto opacity-50" />
+                            <p className="font-medium text-lg">Error loading requests</p>
+                            <p className="text-sm opacity-80">{requestsError.message}</p>
+                          </td>
+                        </tr>
+                      ) : (!roleRequests || roleRequests.length === 0) ? (
                         <tr>
                           <td colSpan={4} className="p-16 text-center">
                             <div className="flex flex-col items-center justify-center text-muted-foreground">
@@ -194,7 +224,7 @@ const AdminDashboard = () => {
                           </td>
                         </tr>
                       ) : (
-                        roleRequests?.map((r: any) => (
+                        paginatedRequests.map((r: any) => (
                           <tr key={r.id} className="border-b border-border/50 last:border-0 hover:bg-muted/40 transition-colors group">
                             <td className="p-5 font-medium text-foreground">{r.display_name || 'Unknown'}</td>
                             <td className="p-5 text-muted-foreground">{r.email}</td>
@@ -225,6 +255,34 @@ const AdminDashboard = () => {
                     </tbody>
                   </table>
                 </div>
+                
+                {totalRequestsPages > 1 && (
+                  <div className="p-4 border-t border-border/50 bg-muted/10">
+                    <Pagination>
+                      <PaginationContent>
+                        <PaginationItem>
+                          <PaginationPrevious 
+                            onClick={(e) => { e.preventDefault(); if (requestsPage > 1) setRequestsPage(p => p - 1); }}
+                            href="#"
+                            className={requestsPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                          />
+                        </PaginationItem>
+                        <PaginationItem>
+                          <span className="text-sm font-medium text-muted-foreground px-4">
+                            Page {requestsPage} of {totalRequestsPages}
+                          </span>
+                        </PaginationItem>
+                        <PaginationItem>
+                          <PaginationNext 
+                            onClick={(e) => { e.preventDefault(); if (requestsPage < totalRequestsPages) setRequestsPage(p => p + 1); }}
+                            href="#"
+                            className={requestsPage === totalRequestsPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                          />
+                        </PaginationItem>
+                      </PaginationContent>
+                    </Pagination>
+                  </div>
+                )}
               </div>
             </section>
           )}
@@ -257,7 +315,15 @@ const AdminDashboard = () => {
                     <tbody>
                       {usersLoading ? (
                         <tr><td colSpan={4} className="p-12 text-center text-muted-foreground animate-pulse">Loading users...</td></tr>
-                      ) : users?.length === 0 ? (
+                      ) : usersError ? (
+                        <tr>
+                          <td colSpan={4} className="p-16 text-center text-destructive">
+                            <Users className="w-12 h-12 mb-4 mx-auto opacity-50" />
+                            <p className="font-medium text-lg">Error loading users</p>
+                            <p className="text-sm opacity-80">{usersError.message}</p>
+                          </td>
+                        </tr>
+                      ) : (!users || users.length === 0) ? (
                         <tr>
                           <td colSpan={4} className="p-16 text-center">
                             <div className="flex flex-col items-center justify-center text-muted-foreground">
@@ -267,7 +333,7 @@ const AdminDashboard = () => {
                           </td>
                         </tr>
                       ) : (
-                        users?.map((u: any) => (
+                        paginatedUsers.map((u: any) => (
                           <tr key={u.id} className="border-b border-border/50 last:border-0 hover:bg-muted/40 transition-colors">
                             <td className="p-5 font-medium text-foreground">
                               <div className="flex items-center gap-3">
@@ -299,6 +365,34 @@ const AdminDashboard = () => {
                     </tbody>
                   </table>
                 </div>
+
+                {totalUsersPages > 1 && (
+                  <div className="p-4 border-t border-border/50 bg-muted/10">
+                    <Pagination>
+                      <PaginationContent>
+                        <PaginationItem>
+                          <PaginationPrevious 
+                            onClick={(e) => { e.preventDefault(); if (usersPage > 1) setUsersPage(p => p - 1); }}
+                            href="#"
+                            className={usersPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                          />
+                        </PaginationItem>
+                        <PaginationItem>
+                          <span className="text-sm font-medium text-muted-foreground px-4">
+                            Page {usersPage} of {totalUsersPages}
+                          </span>
+                        </PaginationItem>
+                        <PaginationItem>
+                          <PaginationNext 
+                            onClick={(e) => { e.preventDefault(); if (usersPage < totalUsersPages) setUsersPage(p => p + 1); }}
+                            href="#"
+                            className={usersPage === totalUsersPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                          />
+                        </PaginationItem>
+                      </PaginationContent>
+                    </Pagination>
+                  </div>
+                )}
               </div>
             </section>
           )}

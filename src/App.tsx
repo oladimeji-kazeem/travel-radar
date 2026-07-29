@@ -18,6 +18,7 @@ import SearchPage from "./pages/SearchPage.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import Unauthorized from "./pages/Unauthorized.tsx";
 import { InternalRoute } from "./components/InternalRoute.tsx";
+import Profile from "./pages/Profile.tsx";
 
 const queryClient = new QueryClient();
 
@@ -79,6 +80,7 @@ const App = () => (
               <Route path="/article/:slug" element={<ArticlePage />} />
               <Route path="/category/:slug" element={<CategoryPage />} />
               <Route path="/search" element={<SearchPage />} />
+              <Route path="/profile" element={<InternalRoute><Profile /></InternalRoute>} />
               <Route path="/admin" element={<InternalRoute><AdminDashboard /></InternalRoute>} />
               <Route path="/cms" element={<InternalRoute><CMSDashboard /></InternalRoute>} />
               <Route path="/cms-request" element={<InternalRoute><CMSAccessRequest /></InternalRoute>} />

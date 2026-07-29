@@ -1,5 +1,4 @@
-import { useParams, Link } from "react-router-dom";
-import { useState } from "react";
+import { useParams, Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
@@ -8,12 +7,21 @@ import FirebaseBackground from "@/components/FirebaseBackground";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ScrollReveal from "@/components/ScrollReveal";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 
 const ITEMS_PER_PAGE = 9;
 
 const CategoryPage = () => {
   const { slug } = useParams<{ slug: string }>();
-  const [page, setPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = parseInt(searchParams.get("page") || "1", 10);
 
   const { data: category } = useQuery({
     queryKey: ["category", slug],
@@ -133,30 +141,74 @@ const CategoryPage = () => {
 
         {/* Pagination Controls */}
         {!isLoading && totalPages > 1 && (
-          <div className="mt-12 flex justify-center items-center gap-4">
-            <button
-              onClick={() => {
-                setPage(p => Math.max(1, p - 1));
-                window.scrollTo(0, 0);
-              }}
-              disabled={page === 1}
-              className="px-4 py-2 bg-muted text-foreground text-sm font-semibold rounded-lg hover:bg-muted/80 disabled:opacity-50 transition-colors"
-            >
-              Previous
-            </button>
-            <span className="text-sm font-medium text-muted-foreground">
-              Page {page} of {totalPages}
-            </span>
-            <button
-              onClick={() => {
-                setPage(p => Math.min(totalPages, p + 1));
-                window.scrollTo(0, 0);
-              }}
-              disabled={page === totalPages}
-              className="px-4 py-2 bg-muted text-foreground text-sm font-semibold rounded-lg hover:bg-muted/80 disabled:opacity-50 transition-colors"
-            >
-              Next
-            </button>
+          <div className="mt-12">
+            <Pagination>
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious 
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (page > 1) {
+                        setSearchParams({ page: (page - 1).toString() });
+                        window.scrollTo(0, 0);
+                      }
+                    }}
+                    href={page > 1 ? `?page=${page - 1}` : "#"}
+                    className={page === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                  />
+                </PaginationItem>
+                
+                {[...Array(totalPages)].map((_, idx) => {
+                  const pageNum = idx + 1;
+                  // Show current, first, last, and pages adjacent to current
+                  if (
+                    pageNum === 1 || 
+                    pageNum === totalPages || 
+                    (pageNum >= page - 1 && pageNum <= page + 1)
+                  ) {
+                    return (
+                      <PaginationItem key={pageNum}>
+                        <PaginationLink 
+                          onClick={(e) => {
+                            e.preventDefault();
+                            setSearchParams({ page: pageNum.toString() });
+                            window.scrollTo(0, 0);
+                          }}
+                          href={`?page=${pageNum}`}
+                          isActive={page === pageNum}
+                          className="cursor-pointer"
+                        >
+                          {pageNum}
+                        </PaginationLink>
+                      </PaginationItem>
+                    );
+                  }
+                  // Ellipsis
+                  if (pageNum === page - 2 || pageNum === page + 2) {
+                    return (
+                      <PaginationItem key={pageNum}>
+                        <span className="px-2 text-muted-foreground">...</span>
+                      </PaginationItem>
+                    );
+                  }
+                  return null;
+                })}
+
+                <PaginationItem>
+                  <PaginationNext 
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (page < totalPages) {
+                        setSearchParams({ page: (page + 1).toString() });
+                        window.scrollTo(0, 0);
+                      }
+                    }}
+                    href={page < totalPages ? `?page=${page + 1}` : "#"}
+                    className={page === totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
           </div>
         )}
       </main>

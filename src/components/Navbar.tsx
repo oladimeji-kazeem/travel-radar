@@ -1,4 +1,4 @@
-import { Search, Menu, X, Plane } from "lucide-react";
+import { Search, Menu, X, Plane, User, LogOut, Shield, Settings } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -12,6 +12,14 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "@/components/ui/navigation-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import logo from "@/assets/logo.png";
 
 const AVIATION_SUBCATEGORY_SLUGS = [
@@ -76,10 +84,21 @@ const Navbar = () => {
   const { data: categories } = useQuery({
     queryKey: ["navbar-categories"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("categories").select("name, slug, description").order("created_at");
+      const { data, error } = await supabase.from("categories").select("id, name, slug, description, parent_id").order("created_at");
       if (error) throw error;
       return data;
     },
+  });
+
+  const { data: userProfile } = useQuery({
+    queryKey: ["navbar-profile", user?.id],
+    queryFn: async () => {
+      if (!user) return null;
+      const { data, error } = await supabase.from("profiles").select("display_name, avatar_url").eq("user_id", user.id).single();
+      if (error && error.code !== "PGRST116") throw error;
+      return data;
+    },
+    enabled: !!user,
   });
 
   const handleSearch = (e: React.FormEvent) => {
@@ -90,30 +109,29 @@ const Navbar = () => {
     }
   };
 
-  const aviationSubcategories = categories?.filter((cat) => AVIATION_SUBCATEGORY_SLUGS.includes(cat.slug)) || [];
-  const airlinesSubcategories = categories?.filter((cat) => AIRLINES_SUBCATEGORY_SLUGS.includes(cat.slug)) || [];
-  const travelSubcategories = categories?.filter((cat) => TRAVEL_SUBCATEGORY_SLUGS.includes(cat.slug)) || [];
-  const incidentsSubcategories = categories?.filter((cat) => INCIDENTS_SUBCATEGORY_SLUGS.includes(cat.slug)) || [];
-  const aircraftSalesSubcategories = categories?.filter((cat) => AIRCRAFT_SALES_SUBCATEGORY_SLUGS.includes(cat.slug)) || [];
-  const dealsSubcategories = categories?.filter((cat) => DEALS_SUBCATEGORY_SLUGS.includes(cat.slug)) || [];
-  const reviewsSubcategories = categories?.filter((cat) => REVIEWS_SUBCATEGORY_SLUGS.includes(cat.slug)) || [];
+  // Dynamic subcategory filtering helper
+  const getChildren = (parentSlug: string) => {
+    const parent = categories?.find(c => c.slug === parentSlug);
+    if (!parent) return [];
+    return categories?.filter(c => c.parent_id === parent.id) || [];
+  };
+
+  const aviationSubcategories = getChildren("aviation");
+  const airlinesSubcategories = getChildren("airlines");
+  const travelSubcategories = getChildren("travel");
+  const incidentsSubcategories = getChildren("incidents");
+  const aircraftSalesSubcategories = getChildren("aircraft-sales");
+  const dealsSubcategories = getChildren("deals-points");
+  const reviewsSubcategories = getChildren("reviews");
   
+  const mainParentSlugs = ["aviation", "airlines", "travel", "incidents", "breaking-news", "aircraft-sales", "deals-points", "reviews"];
+
   const otherCategories = categories?.filter((cat) => 
-    !AVIATION_SUBCATEGORY_SLUGS.includes(cat.slug) && 
-    !AIRLINES_SUBCATEGORY_SLUGS.includes(cat.slug) && 
-    !TRAVEL_SUBCATEGORY_SLUGS.includes(cat.slug) && 
-    !INCIDENTS_SUBCATEGORY_SLUGS.includes(cat.slug) && 
-    !AIRCRAFT_SALES_SUBCATEGORY_SLUGS.includes(cat.slug) && 
-    !DEALS_SUBCATEGORY_SLUGS.includes(cat.slug) && 
-    !REVIEWS_SUBCATEGORY_SLUGS.includes(cat.slug) && 
-    cat.slug !== "aviation" && 
-    cat.slug !== "airlines" &&
-    cat.slug !== "travel" &&
-    cat.slug !== "incidents" &&
-    cat.slug !== "breaking-news"
+    !cat.parent_id && !mainParentSlugs.includes(cat.slug)
   ) || [];
 
   const breakingNewsCategory = categories?.find(cat => cat.slug === "breaking-news");
+
 
   return (
     <header className="sticky top-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border">
@@ -357,22 +375,51 @@ const Navbar = () => {
           </form>
           {user ? (
             <div className="hidden sm:flex items-center gap-2">
-              {isAdmin && (
-                <Link to="/admin" className="px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-primary transition-colors">
-                  IT Admin
-                </Link>
-              )}
-              {isAuthor && !isPortalPage && (
-                <Link to="/cms" className="px-4 py-2 text-sm font-semibold text-muted-foreground hover:text-primary transition-colors">
-                  CMS
-                </Link>
-              )}
-              <button
-                onClick={() => signOut()}
-                className="inline-flex items-center px-4 py-2 bg-muted text-foreground text-sm font-semibold rounded-lg hover:bg-muted/80 transition-colors"
-              >
-                Sign Out
-              </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger className="flex items-center gap-2 outline-none">
+                  <div className="w-9 h-9 rounded-full bg-muted border border-border overflow-hidden flex items-center justify-center hover:ring-2 hover:ring-primary/30 transition-all">
+                    {userProfile?.avatar_url ? (
+                      <img src={userProfile.avatar_url} alt="Avatar" className="w-full h-full object-cover" />
+                    ) : (
+                      <User className="w-4 h-4 text-muted-foreground" />
+                    )}
+                  </div>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56 bg-card border-border shadow-lg">
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium leading-none text-foreground">{userProfile?.display_name || 'User'}</p>
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {user.email}
+                      </p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator className="bg-border" />
+                  <DropdownMenuItem onClick={() => navigate('/profile')} className="cursor-pointer hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground">
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>Profile Settings</span>
+                  </DropdownMenuItem>
+                  
+                  {isAdmin && (
+                    <DropdownMenuItem onClick={() => navigate('/admin')} className="cursor-pointer hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground">
+                      <Shield className="mr-2 h-4 w-4" />
+                      <span>IT Admin</span>
+                    </DropdownMenuItem>
+                  )}
+                  {isAuthor && (
+                    <DropdownMenuItem onClick={() => navigate('/cms')} className="cursor-pointer hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground">
+                      <Plane className="mr-2 h-4 w-4" />
+                      <span>CMS Dashboard</span>
+                    </DropdownMenuItem>
+                  )}
+                  
+                  <DropdownMenuSeparator className="bg-border" />
+                  <DropdownMenuItem onClick={() => signOut()} className="cursor-pointer text-red-500 focus:text-red-600 focus:bg-red-500/10">
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Log out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           ) : (
             <Link
@@ -402,19 +449,26 @@ const Navbar = () => {
               </Link>
             )}
             
-            {categories?.filter(cat => cat.slug !== "breaking-news").map((cat) => (
-              <Link
-                key={cat.slug}
-                to={`/category/${cat.slug}`}
-                onClick={() => setMenuOpen(false)}
-                className={`px-3 py-2.5 text-sm font-medium transition-colors rounded-md hover:bg-accent ${
-                  (AVIATION_SUBCATEGORY_SLUGS.includes(cat.slug) || AIRLINES_SUBCATEGORY_SLUGS.includes(cat.slug) || TRAVEL_SUBCATEGORY_SLUGS.includes(cat.slug) || INCIDENTS_SUBCATEGORY_SLUGS.includes(cat.slug) || AIRCRAFT_SALES_SUBCATEGORY_SLUGS.includes(cat.slug) || DEALS_SUBCATEGORY_SLUGS.includes(cat.slug) || REVIEWS_SUBCATEGORY_SLUGS.includes(cat.slug))
-                    ? "ml-4 text-muted-foreground/80 hover:text-primary"
-                    : "text-muted-foreground hover:text-primary"
-                }`}
-              >
-                {(AVIATION_SUBCATEGORY_SLUGS.includes(cat.slug) || AIRLINES_SUBCATEGORY_SLUGS.includes(cat.slug) || TRAVEL_SUBCATEGORY_SLUGS.includes(cat.slug) || INCIDENTS_SUBCATEGORY_SLUGS.includes(cat.slug) || AIRCRAFT_SALES_SUBCATEGORY_SLUGS.includes(cat.slug) || DEALS_SUBCATEGORY_SLUGS.includes(cat.slug) || REVIEWS_SUBCATEGORY_SLUGS.includes(cat.slug)) ? `↳ ${cat.name}` : cat.name}
-              </Link>
+            {categories?.filter(cat => !cat.parent_id && cat.slug !== "breaking-news").map((parent) => (
+              <div key={parent.slug} className="flex flex-col">
+                <Link
+                  to={`/category/${parent.slug}`}
+                  onClick={() => setMenuOpen(false)}
+                  className="px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-accent rounded-md transition-colors"
+                >
+                  {parent.name}
+                </Link>
+                {categories?.filter(child => child.parent_id === parent.id).map((child) => (
+                  <Link
+                    key={child.slug}
+                    to={`/category/${child.slug}`}
+                    onClick={() => setMenuOpen(false)}
+                    className="ml-6 px-3 py-1.5 text-xs font-medium text-muted-foreground/80 hover:text-primary hover:bg-accent rounded-md transition-colors"
+                  >
+                    ↳ {child.name}
+                  </Link>
+                ))}
+              </div>
             ))}
             {!user && (
               <Link to="/auth" onClick={() => setMenuOpen(false)} className="px-3 py-2.5 text-sm font-semibold text-primary">
