@@ -1,0 +1,162 @@
+import { useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { format } from "date-fns";
+import { Clock, ArrowLeft, User } from "lucide-react";
+import { Link } from "react-router-dom";
+import FirebaseBackground from "@/components/FirebaseBackground";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import ScrollReveal from "@/components/ScrollReveal";
+
+const ArticlePage = () => {
+  const { slug } = useParams<{ slug: string }>();
+
+  const { data: article, isLoading } = useQuery({
+    queryKey: ["article", slug],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("articles")
+        .select("*, categories(name, slug)")
+        .eq("slug", slug!)
+        .eq("is_published", true)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!slug,
+  });
+
+  const { data: relatedArticles } = useQuery({
+    queryKey: ["related-articles", article?.category_id, article?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("articles")
+        .select("*, categories(name, slug)")
+        .eq("is_published", true)
+        .eq("category_id", article!.category_id!)
+        .neq("id", article!.id)
+        .order("published_at", { ascending: false })
+        .limit(3);
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!article?.category_id && !!article?.id,
+  });
+
+  return (
+    <div className="min-h-screen relative">
+      <FirebaseBackground />
+      <Navbar />
+      <main className="container py-8">
+        <div className="max-w-3xl mx-auto">
+          <Link to="/" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary mb-6 transition-colors">
+            <ArrowLeft className="w-4 h-4" /> Back to Home
+          </Link>
+
+          {isLoading ? (
+            <div className="space-y-4">
+              <div className="h-8 bg-muted rounded-lg animate-pulse w-3/4" />
+              <div className="h-4 bg-muted rounded animate-pulse w-1/2" />
+              <div className="h-64 bg-muted rounded-2xl animate-pulse" />
+            </div>
+          ) : article ? (
+            <ScrollReveal>
+              <article>
+                {article.categories && (
+                  <Link
+                    to={`/category/${(article.categories as any).slug}`}
+                    className="inline-block px-3 py-1 bg-accent text-accent-foreground text-xs font-bold rounded-md mb-4 hover:bg-primary hover:text-primary-foreground transition-colors"
+                  >
+                    {(article.categories as any).name}
+                  </Link>
+                )}
+                <h1 className="font-heading font-extrabold text-3xl md:text-4xl text-foreground leading-tight mb-4">
+                  {article.title}
+                </h1>
+                <div className="flex items-center gap-4 text-sm text-muted-foreground mb-8">
+                  <span className="flex items-center gap-1.5">
+                    <User className="w-4 h-4" />
+                    {article.author_name || "Travel Radar"}
+                  </span>
+                  {article.published_at && (
+                    <span className="flex items-center gap-1.5">
+                      <Clock className="w-4 h-4" />
+                      {format(new Date(article.published_at), "d MMM yyyy")}
+                    </span>
+                  )}
+                </div>
+                {article.image_url && (
+                  <img
+                    src={article.image_url}
+                    alt={article.title}
+                    className="w-full rounded-2xl mb-8 object-cover max-h-[500px]"
+                  />
+                )}
+                {article.excerpt && (
+                  <p className="text-lg text-muted-foreground leading-relaxed mb-6 font-medium italic border-l-4 border-primary pl-4">
+                    {article.excerpt}
+                  </p>
+                )}
+                <div className="prose prose-lg max-w-none text-foreground leading-relaxed whitespace-pre-wrap">
+                  {article.content}
+                </div>
+              </article>
+            </ScrollReveal>
+          ) : (
+            <div className="text-center py-20">
+              <h2 className="font-heading font-bold text-2xl text-foreground mb-2">Article not found</h2>
+              <p className="text-muted-foreground">The article you're looking for doesn't exist.</p>
+            </div>
+          )}
+        </div>
+
+        {/* Related Articles */}
+        {relatedArticles && relatedArticles.length > 0 && (
+          <div className="max-w-3xl mx-auto mt-16">
+            <ScrollReveal>
+              <h2 className="font-heading font-extrabold text-2xl text-foreground flex items-center gap-3 mb-6">
+                <span className="w-1.5 h-7 bg-secondary rounded-full" />
+                Related Articles
+              </h2>
+            </ScrollReveal>
+            <div className="grid sm:grid-cols-3 gap-5">
+              {relatedArticles.map((related, i) => (
+                <ScrollReveal key={related.id} delay={i * 0.1}>
+                  <Link
+                    to={`/article/${related.slug}`}
+                    className="group flex flex-col bg-card rounded-2xl border border-border overflow-hidden hover:shadow-lg hover:border-primary/20 transition-all duration-300"
+                  >
+                    {related.image_url && (
+                      <div className="aspect-[4/3] overflow-hidden">
+                        <img
+                          src={related.image_url}
+                          alt={related.title}
+                          loading="lazy"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                      </div>
+                    )}
+                    <div className="p-4">
+                      <h3 className="font-heading font-bold text-sm text-foreground leading-snug group-hover:text-primary transition-colors line-clamp-2">
+                        {related.title}
+                      </h3>
+                      {related.published_at && (
+                        <p className="text-xs text-muted-foreground mt-2">
+                          {format(new Date(related.published_at), "d MMM yyyy")}
+                        </p>
+                      )}
+                    </div>
+                  </Link>
+                </ScrollReveal>
+              ))}
+            </div>
+          </div>
+        )}
+      </main>
+      <Footer />
+    </div>
+  );
+};
+
+export default ArticlePage;
