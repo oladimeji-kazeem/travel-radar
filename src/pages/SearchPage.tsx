@@ -117,7 +117,7 @@ const SearchPage = () => {
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="flex gap-5 p-5 bg-card rounded-2xl border border-border"
+                className="flex gap-5 p-5 bg-card rounded-2xl border border-border border-l-2 border-l-[#20a6eb]/40"
               >
                 <div className="w-40 h-28 bg-muted rounded-xl animate-pulse shrink-0 hidden sm:block" />
                 <div className="flex-1 space-y-3">
@@ -135,7 +135,7 @@ const SearchPage = () => {
               <ScrollReveal key={article.id} delay={i * 0.06}>
                 <Link
                   to={`/article/${article.slug}`}
-                  className="group flex gap-5 p-5 bg-card rounded-2xl border border-border hover:border-primary/20 hover:shadow-lg transition-all duration-300"
+                  className="group flex gap-5 p-5 bg-card rounded-2xl border border-border border-l-2 border-l-[#20a6eb] hover:border-[#20a6eb]/50 hover:shadow-lg hover:shadow-[#20a6eb]/5 transition-all duration-300"
                 >
                   {article.image_url && (
                     <div className="w-40 h-28 rounded-xl overflow-hidden shrink-0 hidden sm:block">
@@ -148,11 +148,11 @@ const SearchPage = () => {
                   )}
                   <div className="flex flex-col flex-1 min-w-0">
                     {article.categories && (
-                      <span className="text-xs font-bold uppercase tracking-wider text-primary mb-1.5">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#20a6eb] mb-1.5">
                         {(article.categories as any).name}
                       </span>
                     )}
-                    <h3 className="font-heading font-bold text-foreground leading-snug mb-2 group-hover:text-primary transition-colors line-clamp-2">
+                    <h3 className="font-heading font-bold text-foreground leading-snug mb-2 group-hover:text-[#20a6eb] transition-colors line-clamp-2">
                       {article.title}
                     </h3>
                     {article.excerpt && (
@@ -184,14 +184,14 @@ const SearchPage = () => {
           </div>
         ) : query ? (
           <ScrollReveal>
-            <div className="text-center py-20 bg-card rounded-2xl border border-border">
+            <div className="text-center py-20 bg-card rounded-2xl border border-border border-t-2 border-t-[#20a6eb]">
               <Search className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
               <h2 className="font-heading font-bold text-xl text-foreground mb-2">
                 No results found
               </h2>
               <p className="text-muted-foreground">
                 Try different keywords or browse our{" "}
-                <Link to="/" className="text-primary hover:underline">
+                <Link to="/" className="text-[#20a6eb] hover:underline">
                   latest articles
                 </Link>
                 .
@@ -200,7 +200,7 @@ const SearchPage = () => {
           </ScrollReveal>
         ) : (
           <ScrollReveal>
-            <div className="text-center py-20 bg-card rounded-2xl border border-border">
+            <div className="text-center py-20 bg-card rounded-2xl border border-border border-t-2 border-t-[#20a6eb]">
               <Search className="w-12 h-12 text-muted-foreground/30 mx-auto mb-4" />
               <h2 className="font-heading font-bold text-xl text-foreground mb-2">
                 Start searching

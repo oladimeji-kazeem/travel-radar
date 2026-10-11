@@ -75,14 +75,14 @@ const CategoryPage = () => {
             {category?.description && (
               <p className="text-muted-foreground text-lg">{category.description}</p>
             )}
-            <div className="w-20 h-1 bg-primary rounded-full mt-4" />
+            <div className="w-20 h-1 bg-[#20a6eb] rounded-full mt-4" />
           </div>
         </ScrollReveal>
 
         {isLoading ? (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="bg-card rounded-2xl border border-border overflow-hidden">
+              <div key={i} className="bg-card rounded-2xl border border-border border-t-2 border-t-[#20a6eb]/40 overflow-hidden">
                 <div className="aspect-[4/3] bg-muted animate-pulse" />
                 <div className="p-5 space-y-3">
                   <div className="h-4 bg-muted rounded animate-pulse w-1/3" />
@@ -98,20 +98,25 @@ const CategoryPage = () => {
               <ScrollReveal key={article.id} delay={i * 0.1}>
                 <Link
                   to={`/article/${article.slug}`}
-                  className="group flex flex-col bg-card rounded-2xl border border-border overflow-hidden hover:shadow-lg hover:border-primary/20 transition-all duration-300"
+                  className="group flex flex-col bg-card rounded-2xl border border-border border-t-2 border-t-[#20a6eb] overflow-hidden hover:shadow-lg hover:shadow-[#20a6eb]/10 hover:border-[#20a6eb]/50 transition-all duration-300"
                 >
                   {article.image_url && (
-                    <div className="aspect-[4/3] overflow-hidden">
+                    <div className="aspect-[4/3] overflow-hidden relative">
                       <img
                         src={article.image_url}
                         alt={article.title}
                         loading="lazy"
                         className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
+                      {category && (
+                        <span className="absolute top-3 left-3 px-2.5 py-1 bg-[#20a6eb] text-white text-xs font-bold rounded-md shadow-sm">
+                          {category.name}
+                        </span>
+                      )}
                     </div>
                   )}
                   <div className="p-5 flex flex-col flex-1">
-                    <h3 className="font-heading font-bold text-foreground leading-snug mb-3 group-hover:text-primary transition-colors">
+                    <h3 className="font-heading font-bold text-foreground leading-snug mb-3 group-hover:text-[#20a6eb] transition-colors">
                       {article.title}
                     </h3>
                     {article.excerpt && (
@@ -133,7 +138,7 @@ const CategoryPage = () => {
             ))}
           </div>
         ) : (
-          <div className="text-center py-20 bg-card rounded-2xl border border-border">
+          <div className="text-center py-20 bg-card rounded-2xl border border-border border-t-2 border-t-[#20a6eb]">
             <h2 className="font-heading font-bold text-xl text-foreground mb-2">No articles yet</h2>
             <p className="text-muted-foreground">Check back soon for the latest news in this category.</p>
           </div>

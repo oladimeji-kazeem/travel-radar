@@ -1,0 +1,56 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Articles: Anyone can read published articles; authenticated editors/admins can create & modify
+    match /articles/{articleId} {
+      allow read: if resource.data.status == 'published' || resource.data.is_published == true || isAuthenticated();
+      allow create, update, delete: if isAuthenticated();
+    }
+
+    // Categories: Public read, authenticated write
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    // User profiles
+    match /profiles/{userId} {
+      allow read: if true;
+      allow create, update: if isOwner(userId);
+      allow delete: if false;
+    }
+
+    // CMS Access Requests
+    match /cms_access_requests/{requestId} {
+      allow read, create, update, delete: if isAuthenticated();
+    }
+
+    // Newsletter Subscribers
+    match /subscribers/{subscriberId} {
+      allow create: if true;
+      allow read, update, delete: if isAuthenticated();
+    }
+
+    // Comments
+    match /comments/{commentId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow update, delete: if isAuthenticated() && (resource.data.user_id == request.auth.uid);
+    }
+
+    // Fallback safe restriction
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

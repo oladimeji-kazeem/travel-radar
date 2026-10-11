@@ -91,18 +91,18 @@ export const AnalyticsDashboard = () => {
 
       {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 p-5 shadow-xl relative overflow-hidden group hover:-translate-y-1 transition-all duration-300">
+        <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 border-t-2 border-t-[#20a6eb] p-5 shadow-xl relative overflow-hidden group hover:-translate-y-1 transition-all duration-300">
           <div className="absolute top-0 right-0 -mr-4 -mt-4 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-blue-500/20 transition-all"></div>
           <div className="flex justify-between items-start mb-4">
             <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Total Views</p>
-            <Activity className="w-4 h-4 text-blue-500" />
+            <Activity className="w-4 h-4 text-[#20a6eb]" />
           </div>
           <div className="flex items-end gap-3">
             <p className="text-4xl font-heading font-extrabold text-foreground tracking-tight">{totalViews}</p>
           </div>
         </div>
 
-        <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 p-5 shadow-xl relative overflow-hidden group hover:-translate-y-1 transition-all duration-300">
+        <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 border-t-2 border-t-[#20a6eb] p-5 shadow-xl relative overflow-hidden group hover:-translate-y-1 transition-all duration-300">
           <div className="absolute top-0 right-0 -mr-4 -mt-4 w-24 h-24 bg-green-500/10 rounded-full blur-2xl group-hover:bg-green-500/20 transition-all"></div>
           <div className="flex justify-between items-start mb-4">
             <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Unique Sessions</p>
@@ -113,7 +113,7 @@ export const AnalyticsDashboard = () => {
           </div>
         </div>
 
-        <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 p-5 shadow-xl relative overflow-hidden group hover:-translate-y-1 transition-all duration-300">
+        <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 border-t-2 border-t-[#20a6eb] p-5 shadow-xl relative overflow-hidden group hover:-translate-y-1 transition-all duration-300">
           <div className="absolute top-0 right-0 -mr-4 -mt-4 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-all"></div>
           <div className="flex justify-between items-start mb-4">
             <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Top Country</p>
@@ -124,7 +124,7 @@ export const AnalyticsDashboard = () => {
           </div>
         </div>
 
-        <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 p-5 shadow-xl relative overflow-hidden group hover:-translate-y-1 transition-all duration-300">
+        <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 border-t-2 border-t-[#20a6eb] p-5 shadow-xl relative overflow-hidden group hover:-translate-y-1 transition-all duration-300">
           <div className="absolute top-0 right-0 -mr-4 -mt-4 w-24 h-24 bg-orange-500/10 rounded-full blur-2xl group-hover:bg-orange-500/20 transition-all"></div>
           <div className="flex justify-between items-start mb-4">
             <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Avg Session</p>
@@ -137,7 +137,7 @@ export const AnalyticsDashboard = () => {
       </div>
 
       {/* Main Traffic Chart */}
-      <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+      <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 border-t-2 border-t-[#20a6eb] shadow-xl p-6">
         <h3 className="text-lg font-heading font-bold text-foreground mb-6 flex items-center gap-2">
           <ArrowUpRight className="w-5 h-5 text-primary" /> Traffic Over Time (30 Days)
         </h3>
@@ -165,7 +165,7 @@ export const AnalyticsDashboard = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Top Pages */}
-        <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+        <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 border-t-2 border-t-[#20a6eb] shadow-xl p-6">
           <h3 className="text-lg font-heading font-bold text-foreground mb-6">Top Pages</h3>
           <div className="h-[250px] w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -184,7 +184,7 @@ export const AnalyticsDashboard = () => {
         </div>
 
         {/* Top Countries */}
-        <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+        <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 border-t-2 border-t-[#20a6eb] shadow-xl p-6">
           <h3 className="text-lg font-heading font-bold text-foreground mb-6 flex items-center gap-2">
             <Globe2 className="w-5 h-5" /> Top Countries
           </h3>

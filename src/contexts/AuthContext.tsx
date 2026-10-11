@@ -8,6 +8,7 @@ interface AuthContextType {
   loading: boolean;
   roles: string[];
   isAdmin: boolean;
+  isEditor: boolean;
   isRegionalEditor: boolean;
   isContentManager: boolean;
   isAuthor: boolean;
@@ -22,6 +23,7 @@ const AuthContext = createContext<AuthContextType>({
   loading: true,
   roles: [],
   isAdmin: false,
+  isEditor: false,
   isRegionalEditor: false,
   isContentManager: false,
   isAuthor: false,
@@ -76,6 +78,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await supabase.auth.signOut();
   };
 
+  const hasAdmin = roles.includes("admin");
+  const hasRegionalEditor = roles.includes("regional_editor") || roles.includes("editor") || hasAdmin;
+  const hasContentManager = roles.includes("content_manager") || hasRegionalEditor;
+  const hasAuthor = roles.includes("author") || roles.includes("writer") || hasContentManager || hasRegionalEditor;
+
   return (
     <AuthContext.Provider
       value={{
@@ -83,12 +90,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         session,
         loading,
         roles,
-        isAdmin: roles.includes("admin"),
-        isRegionalEditor: roles.includes("regional_editor") || roles.includes("admin"),
-        isContentManager: roles.includes("content_manager") || roles.includes("regional_editor") || roles.includes("admin"),
-        isAuthor: roles.includes("author") || roles.includes("content_manager") || roles.includes("regional_editor") || roles.includes("admin"),
-        isHR: roles.includes("hr") || roles.includes("admin"),
-        isInternal: user?.email?.endsWith("@travelradar.aero") || false,
+        isAdmin: hasAdmin,
+        isEditor: hasRegionalEditor,
+        isRegionalEditor: hasRegionalEditor,
+        isContentManager: hasContentManager,
+        isAuthor: hasAuthor,
+        isHR: roles.includes("hr") || hasAdmin,
+        isInternal: user?.email?.endsWith("@travelradar.aero") || hasAdmin || false,
         signOut,
       }}
     >

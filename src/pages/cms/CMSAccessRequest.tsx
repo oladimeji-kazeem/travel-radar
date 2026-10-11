@@ -54,7 +54,7 @@ const CMSAccessRequest = () => {
       <FirebaseBackground />
       <Navbar />
       <div className="container py-20 flex justify-center">
-        <div className="w-full max-w-md bg-card border border-border p-8 rounded-2xl shadow-xl">
+        <div className="w-full max-w-md bg-card border border-border border-t-2 border-t-[#20a6eb] p-8 rounded-2xl shadow-xl">
           <h1 className="font-heading font-extrabold text-2xl mb-2 text-center text-foreground">
             CMS Access Needed
           </h1>

@@ -18,7 +18,7 @@
     --primary: 200 85% 52%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 22 80% 52%;
+    --secondary: 200 85% 52%;
     --secondary-foreground: 0 0% 100%;
 
     --muted: 210 20% 95%;
@@ -49,6 +49,7 @@
     --brand-sky: 200 85% 52%;
     --brand-sunset: 22 80% 52%;
     --brand-charcoal: 0 0% 21%;
+    --card-accent: #20a6eb;
     --gradient-hero: linear-gradient(135deg, hsl(200 85% 52% / 0.08), hsl(22 80% 52% / 0.05));
     --gradient-glow-sky: radial-gradient(circle, hsl(200 85% 52% / 0.3), transparent 70%);
     --gradient-glow-sunset: radial-gradient(circle, hsl(22 80% 52% / 0.2), transparent 70%);
@@ -63,7 +64,7 @@
     --popover-foreground: 210 20% 95%;
     --primary: 200 85% 52%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 22 80% 52%;
+    --secondary: 200 85% 52%;
     --secondary-foreground: 0 0% 100%;
     --muted: 220 20% 15%;
     --muted-foreground: 210 20% 65%;
@@ -82,6 +83,7 @@
     --sidebar-accent-foreground: 200 85% 80%;
     --sidebar-border: 220 20% 18%;
     --sidebar-ring: 200 85% 52%;
+    --card-accent: #20a6eb;
   }
 }
 

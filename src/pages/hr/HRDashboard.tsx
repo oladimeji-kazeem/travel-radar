@@ -226,7 +226,7 @@ const HRDashboard = () => {
 
         {/* Stats Row */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-card/30 border border-border p-4 rounded-2xl flex items-center gap-3">
+          <div className="bg-card/30 border border-border border-t-2 border-t-[#20a6eb] p-4 rounded-2xl flex items-center gap-3">
             <div className="p-3 rounded-xl bg-blue-500/10 text-blue-500">
               <Briefcase className="w-5 h-5" />
             </div>
@@ -235,7 +235,7 @@ const HRDashboard = () => {
               <h3 className="text-xl font-bold text-foreground">{stats.totalJobs}</h3>
             </div>
           </div>
-          <div className="bg-card/30 border border-border p-4 rounded-2xl flex items-center gap-3">
+          <div className="bg-card/30 border border-border border-t-2 border-t-[#20a6eb] p-4 rounded-2xl flex items-center gap-3">
             <div className="p-3 rounded-xl bg-green-500/10 text-green-500">
               <CheckCircle className="w-5 h-5" />
             </div>
@@ -244,7 +244,7 @@ const HRDashboard = () => {
               <h3 className="text-xl font-bold text-foreground">{stats.activeJobs}</h3>
             </div>
           </div>
-          <div className="bg-card/30 border border-border p-4 rounded-2xl flex items-center gap-3">
+          <div className="bg-card/30 border border-border border-t-2 border-t-[#20a6eb] p-4 rounded-2xl flex items-center gap-3">
             <div className="p-3 rounded-xl bg-purple-500/10 text-purple-500">
               <Users className="w-5 h-5" />
             </div>
@@ -253,7 +253,7 @@ const HRDashboard = () => {
               <h3 className="text-xl font-bold text-foreground">{stats.totalApps}</h3>
             </div>
           </div>
-          <div className="bg-card/30 border border-border p-4 rounded-2xl flex items-center gap-3">
+          <div className="bg-card/30 border border-border border-t-2 border-t-[#20a6eb] p-4 rounded-2xl flex items-center gap-3">
             <div className="p-3 rounded-xl bg-amber-500/10 text-amber-500">
               <FileCheck className="w-5 h-5" />
             </div>
@@ -292,7 +292,7 @@ const HRDashboard = () => {
            TAB CONTENT: JOB OPENINGS
            ======================================================== */}
         {activeTab === "jobs" && (
-          <div className="bg-card/20 border border-border rounded-2xl overflow-hidden shadow-sm">
+          <div className="bg-card/20 border border-border border-t-2 border-t-[#20a6eb] rounded-2xl overflow-hidden shadow-sm">
             {jobsLoading ? (
               <div className="text-center py-12 text-muted-foreground">Loading job postings...</div>
             ) : !jobs || jobs.length === 0 ? (
@@ -364,7 +364,7 @@ const HRDashboard = () => {
            TAB CONTENT: CANDIDATE APPLICATIONS
            ======================================================== */}
         {activeTab === "applications" && (
-          <div className="bg-card/20 border border-border rounded-2xl overflow-hidden shadow-sm">
+          <div className="bg-card/20 border border-border border-t-2 border-t-[#20a6eb] rounded-2xl overflow-hidden shadow-sm">
             {appsLoading ? (
               <div className="text-center py-12 text-muted-foreground">Loading applications...</div>
             ) : !applications || applications.length === 0 ? (

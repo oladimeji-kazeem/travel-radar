@@ -114,7 +114,7 @@ const Profile = () => {
       <Navbar />
       
       <main className="flex-1 container py-12 max-w-2xl mx-auto">
-        <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+        <div className="bg-card rounded-2xl border border-border border-t-2 border-t-[#20a6eb] shadow-sm overflow-hidden">
           {/* Header Banner */}
           <div className="h-32 bg-gradient-to-r from-primary/20 to-primary/5 w-full relative"></div>
           

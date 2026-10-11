@@ -9,7 +9,7 @@ const Unauthorized = () => {
       <FirebaseBackground />
       <Navbar />
       <div className="flex-1 flex items-center justify-center container py-12">
-        <div className="bg-card border border-border p-8 rounded-2xl shadow-xl max-w-md w-full text-center">
+        <div className="bg-card border border-border border-t-2 border-t-[#20a6eb] p-8 rounded-2xl shadow-xl max-w-md w-full text-center">
           <ShieldAlert className="w-16 h-16 text-destructive mx-auto mb-6" />
           <h1 className="font-heading font-extrabold text-2xl mb-2 text-foreground">
             Access Denied

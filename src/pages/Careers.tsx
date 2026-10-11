@@ -131,7 +131,7 @@ const Careers = () => {
           /* ========================================================
              JOB DETAILS VIEW
              ======================================================== */
-          <div className="bg-card/40 backdrop-blur-xl border border-border rounded-3xl p-6 md:p-10 shadow-sm transition-all duration-300">
+          <div className="bg-card/40 backdrop-blur-xl border border-border border-t-2 border-t-[#20a6eb] rounded-3xl p-6 md:p-10 shadow-sm transition-all duration-300">
             <button 
               onClick={() => setSelectedJob(null)}
               className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary mb-8 transition-colors"
@@ -180,10 +180,10 @@ const Careers = () => {
               </div>
 
               <div>
-                <div className="bg-muted/30 border border-border rounded-2xl p-6 space-y-6">
+                <div className="bg-muted/30 border border-border border-t-2 border-t-[#20a6eb] rounded-2xl p-6 space-y-6">
                   <div>
                     <h4 className="font-heading font-bold text-lg text-foreground mb-3 flex items-center gap-2">
-                      <Sparkles className="w-5 h-5 text-primary" /> Perks & Benefits
+                      <Sparkles className="w-5 h-5 text-[#20a6eb]" /> Perks & Benefits
                     </h4>
                     {selectedJob.benefits ? (
                       <div 
@@ -219,7 +219,7 @@ const Careers = () => {
             </div>
 
             {/* Filter and Search Bar */}
-            <div className="flex flex-col md:flex-row items-center gap-4 bg-card/30 border border-border p-4 rounded-2xl">
+            <div className="flex flex-col md:flex-row items-center gap-4 bg-card/30 border border-border border-t-2 border-t-[#20a6eb] p-4 rounded-2xl">
               <div className="flex-1 flex items-center gap-3 w-full bg-muted/50 border border-border rounded-xl px-3 py-2">
                 <Search className="w-5 h-5 text-muted-foreground" />
                 <input 
@@ -251,7 +251,7 @@ const Careers = () => {
             {jobsLoading ? (
               <div className="text-center py-12 text-muted-foreground">Loading job openings...</div>
             ) : filteredJobs.length === 0 ? (
-              <div className="text-center py-12 bg-card/25 border border-border rounded-2xl space-y-2">
+              <div className="text-center py-12 bg-card/25 border border-border border-t-2 border-t-[#20a6eb] rounded-2xl space-y-2">
                 <Briefcase className="w-8 h-8 mx-auto text-muted-foreground/60" />
                 <h4 className="font-bold text-foreground">No roles match your search</h4>
                 <p className="text-sm text-muted-foreground">Try modifying your filters or check back later.</p>
@@ -262,21 +262,21 @@ const Careers = () => {
                   <div 
                     key={job.id} 
                     onClick={() => setSelectedJob(job)}
-                    className="group bg-card/30 border border-border hover:border-primary/40 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer hover:shadow-md transition-all duration-300"
+                    className="group bg-card/30 border border-border border-l-2 border-l-[#20a6eb] hover:border-[#20a6eb]/50 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer hover:shadow-md hover:shadow-[#20a6eb]/5 transition-all duration-300"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold bg-primary/10 text-primary border border-primary/20 px-2 py-0.5 rounded">
+                        <span className="text-xs font-bold bg-[#20a6eb]/10 text-[#20a6eb] border border-[#20a6eb]/20 px-2 py-0.5 rounded">
                           {job.department}
                         </span>
                       </div>
-                      <h3 className="font-heading font-bold text-lg md:text-xl text-foreground group-hover:text-primary transition-colors">{job.title}</h3>
+                      <h3 className="font-heading font-bold text-lg md:text-xl text-foreground group-hover:text-[#20a6eb] transition-colors">{job.title}</h3>
                       <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-muted-foreground">
-                        <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-primary" /> {job.location}</span>
-                        <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-primary" /> {job.type}</span>
+                        <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-[#20a6eb]" /> {job.location}</span>
+                        <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5 text-[#20a6eb]" /> {job.type}</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 text-sm font-semibold text-primary group-hover:translate-x-1.5 transition-transform">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-[#20a6eb] group-hover:translate-x-1.5 transition-transform">
                       View details <ChevronRight className="w-4 h-4" />
                     </div>
                   </div>
@@ -291,22 +291,22 @@ const Careers = () => {
                 <p className="text-sm text-muted-foreground mt-1.5">Our culture is built around flexibility, innovation, and passion for aviation.</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-card/20 border border-border rounded-2xl p-6 space-y-2">
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary mb-2">
+                <div className="bg-card/20 border border-border border-t-2 border-t-[#20a6eb] rounded-2xl p-6 space-y-2">
+                  <div className="w-10 h-10 rounded-lg bg-[#20a6eb]/10 flex items-center justify-center text-[#20a6eb] mb-2">
                     <Sparkles className="w-5 h-5" />
                   </div>
                   <h4 className="font-bold text-foreground">Global Remote Autonomy</h4>
                   <p className="text-xs text-muted-foreground leading-relaxed">Work from anywhere. We value results over office hours and empower autonomy.</p>
                 </div>
-                <div className="bg-card/20 border border-border rounded-2xl p-6 space-y-2">
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary mb-2">
+                <div className="bg-card/20 border border-border border-t-2 border-t-[#20a6eb] rounded-2xl p-6 space-y-2">
+                  <div className="w-10 h-10 rounded-lg bg-[#20a6eb]/10 flex items-center justify-center text-[#20a6eb] mb-2">
                     <Building className="w-5 h-5" />
                   </div>
                   <h4 className="font-bold text-foreground">Industry Connections</h4>
                   <p className="text-xs text-muted-foreground leading-relaxed">Direct exposure to global aviation executives, route launches, and media events.</p>
                 </div>
-                <div className="bg-card/20 border border-border rounded-2xl p-6 space-y-2">
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary mb-2">
+                <div className="bg-card/20 border border-border border-t-2 border-t-[#20a6eb] rounded-2xl p-6 space-y-2">
+                  <div className="w-10 h-10 rounded-lg bg-[#20a6eb]/10 flex items-center justify-center text-[#20a6eb] mb-2">
                     <Briefcase className="w-5 h-5" />
                   </div>
                   <h4 className="font-bold text-foreground">Professional Growth</h4>

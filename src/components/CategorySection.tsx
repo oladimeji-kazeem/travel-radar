@@ -16,7 +16,7 @@ interface CategorySectionProps {
   delay?: number;
 }
 
-const CategorySection = ({ title, slugs, linkTo, colorClass = "bg-primary", delay = 0 }: CategorySectionProps) => {
+const CategorySection = ({ title, slugs, linkTo, colorClass = "bg-[#20a6eb]", delay = 0 }: CategorySectionProps) => {
   const { data: articles, isLoading } = useQuery({
     queryKey: ["category-section", title, slugs],
     queryFn: async () => {
@@ -86,7 +86,7 @@ const CategorySection = ({ title, slugs, linkTo, colorClass = "bg-primary", dela
           {/* Featured Article (Left Side) */}
           {featured && (
             <ScrollReveal delay={delay + 0.1} className="lg:col-span-7 group">
-              <Link to={`/article/${featured.slug}`} className="block relative bg-card rounded-2xl border border-border overflow-hidden hover:border-primary/20 transition-all duration-300">
+              <Link to={`/article/${featured.slug}`} className="block relative bg-card rounded-2xl border border-border border-t-2 border-t-[#20a6eb] overflow-hidden hover:border-[#20a6eb]/50 hover:shadow-lg hover:shadow-[#20a6eb]/10 transition-all duration-300">
                 <div className="aspect-[4/3] lg:aspect-[16/10] overflow-hidden">
                   <img
                     src={featured.image_url || newsTakeoff}
@@ -102,7 +102,7 @@ const CategorySection = ({ title, slugs, linkTo, colorClass = "bg-primary", dela
                       {(featured.categories as any).name}
                     </span>
                   )}
-                  <h3 className="text-2xl md:text-3xl font-heading font-extrabold leading-tight mb-3 text-white group-hover:text-primary/90 transition-colors">
+                  <h3 className="text-2xl md:text-3xl font-heading font-extrabold leading-tight mb-3 text-white group-hover:text-[#20a6eb] transition-colors">
                     {featured.title}
                   </h3>
                   <div className="flex items-center gap-3 text-white/70 text-sm">
@@ -120,7 +120,7 @@ const CategorySection = ({ title, slugs, linkTo, colorClass = "bg-primary", dela
           <div className="lg:col-span-5 flex flex-col gap-5 justify-between">
             {sideArticles.map((article, i) => (
               <ScrollReveal key={article.id} delay={delay + 0.15 + (i * 0.05)} className="group flex-1">
-                <Link to={`/article/${article.slug}`} className="flex items-center gap-4 p-3 pr-4 rounded-xl hover:bg-accent transition-colors border border-transparent hover:border-border h-full">
+                <Link to={`/article/${article.slug}`} className="flex items-center gap-4 p-3 pr-4 rounded-xl bg-card border border-border border-l-2 border-l-[#20a6eb] hover:border-[#20a6eb]/50 hover:shadow-md hover:shadow-[#20a6eb]/5 transition-all h-full">
                   <div className="w-28 h-28 sm:w-36 sm:h-28 shrink-0 overflow-hidden rounded-lg">
                     <img
                       src={article.image_url || newsAirport}
@@ -131,11 +131,11 @@ const CategorySection = ({ title, slugs, linkTo, colorClass = "bg-primary", dela
                   </div>
                   <div className="flex flex-col justify-center py-1">
                     {article.categories && (
-                      <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">
+                      <span className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-[#20a6eb] mb-1.5">
                         {(article.categories as any).name}
                       </span>
                     )}
-                    <h4 className="font-heading font-bold text-foreground leading-snug text-sm sm:text-base group-hover:text-primary transition-colors line-clamp-3">
+                    <h4 className="font-heading font-bold text-foreground leading-snug text-sm sm:text-base group-hover:text-[#20a6eb] transition-colors line-clamp-3">
                       {article.title}
                     </h4>
                   </div>

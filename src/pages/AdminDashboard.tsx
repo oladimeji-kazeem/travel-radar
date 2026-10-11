@@ -124,7 +124,7 @@ const AdminDashboard = () => {
             { label: "Drafts", value: articles?.filter((a) => !a.is_published).length || 0 },
             { label: "Categories", value: new Set(articles?.map((a) => a.category_id)).size },
           ].map((stat) => (
-            <div key={stat.label} className="bg-card rounded-xl border border-border p-5">
+            <div key={stat.label} className="bg-card rounded-xl border border-border border-t-2 border-t-[#20a6eb] p-5">
               <p className="text-sm text-muted-foreground">{stat.label}</p>
               <p className="text-2xl font-heading font-extrabold text-foreground mt-1">{stat.value}</p>
             </div>
@@ -132,7 +132,7 @@ const AdminDashboard = () => {
         </div>
 
         {/* Articles table */}
-        <div className="bg-card rounded-2xl border border-border overflow-hidden">
+        <div className="bg-card rounded-2xl border border-border border-t-2 border-t-[#20a6eb] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>

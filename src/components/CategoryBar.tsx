@@ -33,7 +33,7 @@ const CategoryBar = () => {
           {isContentManager && (
             <Link
               to="/admin"
-              className="shrink-0 ml-auto px-3 py-1.5 text-sm font-semibold text-secondary bg-secondary/10 rounded-lg hover:bg-secondary/20 transition-colors flex items-center gap-1.5"
+              className="shrink-0 ml-auto px-3 py-1.5 text-sm font-semibold text-[#20a6eb] bg-[#20a6eb]/10 rounded-lg hover:bg-[#20a6eb]/20 transition-colors flex items-center gap-1.5"
             >
               <Plane className="w-3.5 h-3.5" /> CMS
             </Link>

@@ -50,7 +50,7 @@ const Index = () => (
         title="Aviation & Airlines" 
         slugs={AVIATION_SLUGS}
         linkTo="/category/aviation"
-        colorClass="bg-blue-600"
+        colorClass="bg-[#20a6eb]"
         delay={0.1}
       />
       
@@ -58,7 +58,7 @@ const Index = () => (
         title="Travel & Deals" 
         slugs={TRAVEL_SLUGS}
         linkTo="/category/travel"
-        colorClass="bg-emerald-600"
+        colorClass="bg-[#20a6eb]"
         delay={0.2}
       />
       
@@ -66,7 +66,7 @@ const Index = () => (
         title="Reviews & Insights" 
         slugs={REVIEWS_SLUGS}
         linkTo="/category/reviews"
-        colorClass="bg-purple-600"
+        colorClass="bg-[#20a6eb]"
         delay={0.3}
       />
 

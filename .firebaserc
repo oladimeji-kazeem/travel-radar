@@ -1,0 +1,18 @@
+{
+  "projects": {
+    "default": "travel-radar-web"
+  },
+  "targets": {
+    "travel-radar-web": {
+      "hosting": {
+        "travelradar": [
+          "travelradar"
+        ],
+        "travel-radar-web": [
+          "travel-radar-web"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

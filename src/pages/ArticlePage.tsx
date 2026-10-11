@@ -144,7 +144,7 @@ const ArticlePage = () => {
                 {article.categories && (
                   <Link
                     to={`/category/${(article.categories as any).slug}`}
-                    className="inline-block px-3 py-1 bg-accent text-accent-foreground text-xs font-bold rounded-md mb-4 hover:bg-primary hover:text-primary-foreground transition-colors"
+                    className="inline-block px-3 py-1 bg-[#20a6eb] text-white text-xs font-bold rounded-md mb-4 hover:bg-[#20a6eb]/90 transition-colors"
                   >
                     {(article.categories as any).name}
                   </Link>
@@ -170,7 +170,7 @@ const ArticlePage = () => {
                     disabled={toggleBookmarkMutation.isPending || bookmarkLoading}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border transition-colors ${
                       isBookmarked
-                        ? "bg-primary/10 border-primary/20 text-primary hover:bg-primary/20"
+                        ? "bg-[#20a6eb]/10 border-[#20a6eb]/30 text-[#20a6eb] hover:bg-[#20a6eb]/20"
                         : "bg-card border-border text-muted-foreground hover:bg-accent"
                     }`}
                   >
@@ -189,13 +189,20 @@ const ArticlePage = () => {
                   />
                 )}
                 {article.excerpt && (
-                  <p className="text-lg text-muted-foreground leading-relaxed mb-6 font-medium italic border-l-4 border-primary pl-4">
+                  <p className="text-lg text-muted-foreground leading-relaxed mb-6 font-medium italic border-l-4 border-[#20a6eb] pl-4">
                     {article.excerpt}
                   </p>
                 )}
-                <div className="prose prose-lg max-w-none text-foreground leading-relaxed whitespace-pre-wrap">
-                  {article.content}
-                </div>
+                {article.content && /<[a-z][\s\S]*>/i.test(article.content) ? (
+                  <div 
+                    className="prose prose-lg max-w-none text-foreground leading-relaxed [&_img]:rounded-2xl [&_img]:my-8 [&_img]:w-full [&_img]:shadow-md [&_figure]:my-8 [&_figcaption]:text-xs [&_figcaption]:text-muted-foreground [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:italic [&_blockquote]:border-l-4 [&_blockquote]:border-[#20a6eb] [&_blockquote]:pl-4 [&_blockquote]:py-1 [&_blockquote]:italic [&_blockquote]:text-muted-foreground [&_blockquote]:my-6 [&_h1]:font-heading [&_h1]:font-bold [&_h1]:text-3xl [&_h1]:mt-10 [&_h1]:mb-4 [&_h2]:font-heading [&_h2]:font-bold [&_h2]:text-2xl [&_h2]:mt-8 [&_h2]:mb-4 [&_h3]:font-heading [&_h3]:font-semibold [&_h3]:text-xl [&_h3]:mt-6 [&_h3]:mb-3 [&_p]:mb-5 [&_p]:text-base [&_p]:md:text-lg [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-6 [&_li]:mb-1.5 [&_a]:text-[#20a6eb] [&_a]:underline hover:[&_a]:opacity-80"
+                    dangerouslySetInnerHTML={{ __html: article.content }}
+                  />
+                ) : (
+                  <div className="prose prose-lg max-w-none text-foreground leading-relaxed whitespace-pre-wrap">
+                    {article.content}
+                  </div>
+                )}
 
                 <ArticleComments articleId={article.id} />
               </article>
@@ -213,7 +220,7 @@ const ArticlePage = () => {
           <div className="max-w-3xl mx-auto mt-16">
             <ScrollReveal>
               <h2 className="font-heading font-extrabold text-2xl text-foreground flex items-center gap-3 mb-6">
-                <span className="w-1.5 h-7 bg-secondary rounded-full" />
+                <span className="w-1.5 h-7 bg-[#20a6eb] rounded-full" />
                 Related Articles
               </h2>
             </ScrollReveal>
@@ -222,7 +229,7 @@ const ArticlePage = () => {
                 <ScrollReveal key={related.id} delay={i * 0.1}>
                   <Link
                     to={`/article/${related.slug}`}
-                    className="group flex flex-col bg-card rounded-2xl border border-border overflow-hidden hover:shadow-lg hover:border-primary/20 transition-all duration-300"
+                    className="group flex flex-col bg-card rounded-2xl border border-border border-t-2 border-t-[#20a6eb] overflow-hidden hover:shadow-lg hover:shadow-[#20a6eb]/10 hover:border-[#20a6eb]/50 transition-all duration-300"
                   >
                     {related.image_url && (
                       <div className="aspect-[4/3] overflow-hidden">
@@ -235,7 +242,7 @@ const ArticlePage = () => {
                       </div>
                     )}
                     <div className="p-4">
-                      <h3 className="font-heading font-bold text-sm text-foreground leading-snug group-hover:text-primary transition-colors line-clamp-2">
+                      <h3 className="font-heading font-bold text-sm text-foreground leading-snug group-hover:text-[#20a6eb] transition-colors line-clamp-2">
                         {related.title}
                       </h3>
                       {related.published_at && (

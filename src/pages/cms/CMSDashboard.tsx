@@ -21,6 +21,7 @@ import FirebaseBackground from "@/components/FirebaseBackground";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ArticleEditor from "@/components/admin/ArticleEditor";
+import { RadarDeskHandbook } from "@/components/admin/RadarDeskHandbook";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import {
@@ -43,14 +44,14 @@ import {
 const ITEMS_PER_PAGE = 20;
 
 const CMSDashboard = () => {
-  const { user, isContentManager, isRegionalEditor, isAuthor, roles } = useAuth();
+  const { user, isAdmin, isContentManager, isRegionalEditor, isAuthor, roles } = useAuth();
   const queryClient = useQueryClient();
   const [editingArticle, setEditingArticle] = useState<any>(null);
   const [showEditor, setShowEditor] = useState(false);
   const [newTopic, setNewTopic] = useState({ title: '', description: '', category_id: '', deadline_hours: 48 });
   const [showTopicDialog, setShowTopicDialog] = useState(false);
   
-  const [activeTab, setActiveTab] = useState("topics");
+  const [activeTab, setActiveTab] = useState("drafts");
   const [page, setPage] = useState(1);
 
   // Determine user role badge label
@@ -58,15 +59,16 @@ const CMSDashboard = () => {
     if (roles.includes("admin")) return "Administrator";
     if (roles.includes("regional_editor")) return "Regional Editor";
     if (roles.includes("content_manager")) return "Content Manager";
-    if (roles.includes("author")) return "Author";
-    return "User";
+    if (roles.includes("editor")) return "Editor";
+    if (roles.includes("author") || roles.includes("writer")) return "Staff Writer";
+    return "Staff";
   };
 
   // Queries for Articles/Topics table
   const { data: articlesData, isLoading: articlesLoading } = useQuery({
     queryKey: ["cms-articles", activeTab, page],
     queryFn: async () => {
-      if (activeTab === "topics") return { data: [], count: 0 };
+      if (activeTab === "topics" || activeTab === "handbook" || activeTab === "analytics") return { data: [], count: 0 };
       
       const from = (page - 1) * ITEMS_PER_PAGE;
       const to = from + ITEMS_PER_PAGE - 1;
@@ -96,7 +98,7 @@ const CMSDashboard = () => {
       if (error) throw error;
       return { data: data || [], count: count || 0 };
     },
-    enabled: isAuthor && activeTab !== "topics" && !!user?.id,
+    enabled: isAuthor && activeTab !== "topics" && activeTab !== "handbook" && activeTab !== "analytics" && !!user?.id,
   });
 
   const { data: topicsData, isLoading: topicsLoading } = useQuery({
@@ -339,19 +341,6 @@ const CMSDashboard = () => {
     onError: (err: any) => toast.error(err.message),
   });
 
-  if (!isAuthor) {
-    return (
-      <div className="min-h-screen relative flex flex-col">
-        <FirebaseBackground />
-        <Navbar />
-        <main className="flex-1 container py-20 text-center">
-          <h1 className="font-heading font-extrabold text-3xl text-foreground mb-4">Access Denied</h1>
-          <p className="text-muted-foreground">You need Author or Content Manager privileges to access the CMS.</p>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
 
   if (showEditor) {
     return (
@@ -428,7 +417,7 @@ const CMSDashboard = () => {
             {(isContentManager || isRegionalEditor) && (
               <Dialog open={showTopicDialog} onOpenChange={setShowTopicDialog}>
                 <DialogTrigger asChild>
-                  <button className="inline-flex items-center gap-2 px-4 py-2.5 bg-secondary text-secondary-foreground text-sm font-semibold rounded-xl hover:opacity-90 transition-all border border-border">
+                  <button className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#20a6eb] text-white text-sm font-semibold rounded-xl hover:bg-[#20a6eb]/90 shadow-sm shadow-[#20a6eb]/25 transition-all">
                     <Plus className="w-4 h-4" /> New Topic
                   </button>
                 </DialogTrigger>
@@ -471,165 +460,183 @@ const CMSDashboard = () => {
                 </DialogContent>
               </Dialog>
             )}
-            <button
-              onClick={() => {
-                setEditingArticle(null);
-                setShowEditor(true);
-              }}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground text-sm font-bold rounded-xl hover:opacity-90 transition-opacity shadow-md shadow-primary/20"
-            >
-              <Plus className="w-4 h-4" /> New Article
-            </button>
+            {isAuthor && (
+              <button
+                onClick={() => {
+                  setEditingArticle(null);
+                  setShowEditor(true);
+                }}
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#20a6eb] text-white text-sm font-bold rounded-xl hover:bg-[#20a6eb]/90 transition-all shadow-md shadow-[#20a6eb]/25"
+              >
+                <Plus className="w-4 h-4" /> New Article
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Dashboard Metrics Assessment Section */}
-        {!metricsLoading && metrics && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-            <div className="lg:col-span-2 grid grid-cols-2 gap-4">
-              {/* Author Dashboard View */}
-              {!metrics.isManager ? (
-                <>
-                  <div className="bg-card/50 border border-border rounded-2xl p-5 flex items-center gap-4 hover:shadow-sm transition-shadow">
-                    <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
-                      <Eye className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase">Your Article Views</p>
-                      <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.totalViews.toLocaleString()}</h4>
-                    </div>
-                  </div>
-
-                  <div className="bg-card/50 border border-border rounded-2xl p-5 flex items-center gap-4 hover:shadow-sm transition-shadow">
-                    <div className="w-12 h-12 rounded-xl bg-green-500/10 flex items-center justify-center text-green-500">
-                      <BookOpen className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase">Published Work</p>
-                      <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.publishedCount} <span className="text-xs font-normal text-muted-foreground">articles</span></h4>
-                    </div>
-                  </div>
-
-                  <div className="bg-card/50 border border-border rounded-2xl p-5 flex items-center gap-4 hover:shadow-sm transition-shadow">
-                    <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500">
-                      <Clock className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase">Awaiting Review</p>
-                      <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.pendingCount}</h4>
-                    </div>
-                  </div>
-
-                  <div className="bg-card/50 border border-border rounded-2xl p-5 flex items-center gap-4 hover:shadow-sm transition-shadow">
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${metrics.missedDeadlines > 0 ? 'bg-red-500/10 text-red-500' : 'bg-green-500/10 text-green-500'}`}>
-                      <AlertTriangle className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase">Missed Deadlines</p>
-                      <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.missedDeadlines} <span className="text-xs font-normal text-muted-foreground">strikes</span></h4>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                /* Manager Dashboard View */
-                <>
-                  <div className="bg-card/50 border border-border rounded-2xl p-5 flex items-center gap-4 hover:shadow-sm transition-shadow">
-                    <div className="w-12 h-12 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-500">
-                      <Eye className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase">Platform Total Views</p>
-                      <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.totalViews.toLocaleString()}</h4>
-                    </div>
-                  </div>
-
-                  <div className="bg-card/50 border border-border rounded-2xl p-5 flex items-center gap-4 hover:shadow-sm transition-shadow">
-                    <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
-                      <FileText className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase">Total Articles</p>
-                      <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.totalArticles}</h4>
-                    </div>
-                  </div>
-
-                  <div className="bg-card/50 border border-border rounded-2xl p-5 flex items-center gap-4 hover:shadow-sm transition-shadow">
-                    <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500">
-                      <Clock className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase">Needs Review</p>
-                      <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.pendingCount}</h4>
-                    </div>
-                  </div>
-
-                  <div className="bg-card/50 border border-border rounded-2xl p-5 flex items-center gap-4 hover:shadow-sm transition-shadow">
-                    <div className="w-12 h-12 rounded-xl bg-green-500/10 flex items-center justify-center text-green-500">
-                      <Users className="w-6 h-6" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-medium text-muted-foreground uppercase">Registered Authors</p>
-                      <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.totalAuthors}</h4>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Assessment Bar Chart */}
-            <div className="bg-card/50 border border-border rounded-2xl p-5 flex flex-col justify-between hover:shadow-sm transition-shadow">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                  <TrendingUp className="w-4 h-4 text-primary" />
-                  {!metrics.isManager ? "Top Article Views" : "Articles by Category"}
-                </h3>
-              </div>
-              <div className="h-32 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={metrics.chartData}>
-                    <XAxis dataKey="name" stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
-                    <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
-                    <ChartTooltip 
-                      contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }} 
-                      labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 'bold' }}
-                    />
-                    <Bar 
-                      dataKey={!metrics.isManager ? "Views" : "Articles"} 
-                      radius={[4, 4, 0, 0]}
-                    >
-                      {(metrics.chartData || []).map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={`hsl(var(--primary) / ${1 - (index * 0.15)})`} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          </div>
-        )}
-
         <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
           <TabsList className="mb-8 p-1 bg-muted rounded-xl inline-flex h-auto w-full md:w-auto overflow-x-auto">
-            <TabsTrigger value="topics" className="px-6 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">Topic Pool</TabsTrigger>
-            <TabsTrigger value="drafts" className="px-6 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">My Drafts</TabsTrigger>
-            <TabsTrigger value="pending" className="px-6 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">Pending Review</TabsTrigger>
-            <TabsTrigger value="published" className="px-6 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">Published</TabsTrigger>
+            <TabsTrigger value="drafts" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">My Drafts</TabsTrigger>
+            <TabsTrigger value="pending" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">Pending Review</TabsTrigger>
+            <TabsTrigger value="published" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">Published Stories</TabsTrigger>
+            <TabsTrigger value="topics" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">Topic Pool</TabsTrigger>
+            <TabsTrigger value="handbook" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm text-[#20a6eb] font-bold">RadarDesk Handbook & AP Style</TabsTrigger>
+            {(isAdmin || isContentManager) && (
+              <TabsTrigger value="analytics" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">Platform Analytics</TabsTrigger>
+            )}
           </TabsList>
+
+          <TabsContent value="analytics">
+            {metricsLoading && (
+              <div className="p-8 text-center text-muted-foreground">Loading analytics...</div>
+            )}
+            
+            {!metricsLoading && !metrics && (
+              <div className="p-8 text-center text-red-500 bg-red-500/10 rounded-2xl border border-red-500/20">
+                Failed to load analytics data. Please check permissions or try again.
+              </div>
+            )}
+
+            {/* Dashboard Metrics Assessment Section */}
+            {!metricsLoading && metrics && (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                <div className="lg:col-span-2 grid grid-cols-2 gap-4">
+                  {/* Author Dashboard View */}
+                  {!metrics.isManager ? (
+                    <>
+                      <div className="bg-card/50 border border-border border-t-2 border-t-[#20a6eb] rounded-2xl p-5 flex items-center gap-4 hover:shadow-sm transition-shadow">
+                        <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
+                          <Eye className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-medium text-muted-foreground uppercase">Your Article Views</p>
+                          <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.totalViews.toLocaleString()}</h4>
+                        </div>
+                      </div>
+
+                      <div className="bg-card/50 border border-border border-t-2 border-t-[#20a6eb] rounded-2xl p-5 flex items-center gap-4 hover:shadow-sm transition-shadow">
+                        <div className="w-12 h-12 rounded-xl bg-green-500/10 flex items-center justify-center text-green-500">
+                          <BookOpen className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-medium text-muted-foreground uppercase">Published Work</p>
+                          <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.publishedCount} <span className="text-xs font-normal text-muted-foreground">articles</span></h4>
+                        </div>
+                      </div>
+
+                      <div className="bg-card/50 border border-border border-t-2 border-t-[#20a6eb] rounded-2xl p-5 flex items-center gap-4 hover:shadow-sm transition-shadow">
+                        <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500">
+                          <Clock className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-medium text-muted-foreground uppercase">Awaiting Review</p>
+                          <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.pendingCount}</h4>
+                        </div>
+                      </div>
+
+                      <div className="bg-card/50 border border-border border-t-2 border-t-[#20a6eb] rounded-2xl p-5 flex items-center gap-4 hover:shadow-sm transition-shadow">
+                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${metrics.missedDeadlines > 0 ? 'bg-red-500/10 text-red-500' : 'bg-green-500/10 text-green-500'}`}>
+                          <AlertTriangle className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-medium text-muted-foreground uppercase">Missed Deadlines</p>
+                          <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.missedDeadlines} <span className="text-xs font-normal text-muted-foreground">strikes</span></h4>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    /* Manager Dashboard View */
+                    <>
+                      <div className="bg-card/50 border border-border border-t-2 border-t-[#20a6eb] rounded-2xl p-5 flex items-center gap-4 hover:shadow-sm transition-shadow">
+                        <div className="w-12 h-12 rounded-xl bg-purple-500/10 flex items-center justify-center text-purple-500">
+                          <Eye className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-medium text-muted-foreground uppercase">Platform Total Views</p>
+                          <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.totalViews.toLocaleString()}</h4>
+                        </div>
+                      </div>
+
+                      <div className="bg-card/50 border border-border border-t-2 border-t-[#20a6eb] rounded-2xl p-5 flex items-center gap-4 hover:shadow-sm transition-shadow">
+                        <div className="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
+                          <FileText className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-medium text-muted-foreground uppercase">Total Articles</p>
+                          <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.totalArticles}</h4>
+                        </div>
+                      </div>
+
+                      <div className="bg-card/50 border border-border border-t-2 border-t-[#20a6eb] rounded-2xl p-5 flex items-center gap-4 hover:shadow-sm transition-shadow">
+                        <div className="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center text-amber-500">
+                          <Clock className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-medium text-muted-foreground uppercase">Needs Review</p>
+                          <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.pendingCount}</h4>
+                        </div>
+                      </div>
+
+                      <div className="bg-card/50 border border-border border-t-2 border-t-[#20a6eb] rounded-2xl p-5 flex items-center gap-4 hover:shadow-sm transition-shadow">
+                        <div className="w-12 h-12 rounded-xl bg-green-500/10 flex items-center justify-center text-green-500">
+                          <Users className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className="text-xs font-medium text-muted-foreground uppercase">Registered Authors</p>
+                          <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.totalAuthors}</h4>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* Assessment Bar Chart */}
+                <div className="bg-card/50 border border-border border-t-2 border-t-[#20a6eb] rounded-2xl p-5 flex flex-col justify-between hover:shadow-sm transition-shadow">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                      <TrendingUp className="w-4 h-4 text-primary" />
+                      {!metrics.isManager ? "Top Article Views" : "Articles by Category"}
+                    </h3>
+                  </div>
+                  <div className="h-32 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={metrics.chartData}>
+                        <XAxis dataKey="name" stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
+                        <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
+                        <ChartTooltip 
+                          contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }} 
+                          labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 'bold' }}
+                        />
+                        <Bar 
+                          dataKey={!metrics.isManager ? "Views" : "Articles"} 
+                          radius={[4, 4, 0, 0]}
+                        >
+                          {(metrics.chartData || []).map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={`hsl(var(--primary) / ${1 - (index * 0.15)})`} />
+                          ))}
+                        </Bar>
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+            )}
+          </TabsContent>
 
           <TabsContent value="topics">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {topicsLoading ? (
                 <p>Loading topics...</p>
               ) : topics.length === 0 ? (
-                <div className="col-span-full p-8 text-center bg-card rounded-2xl border border-border">
+                <div className="col-span-full p-8 text-center bg-card rounded-2xl border border-border border-t-2 border-t-[#20a6eb]">
                   <p className="text-muted-foreground">No available topics right now.</p>
                 </div>
               ) : (
                 topics.map(topic => (
-                  <div key={topic.id} className="bg-card rounded-2xl border border-border p-6 flex flex-col hover:border-primary/30 transition-colors">
+                  <div key={topic.id} className="bg-card rounded-2xl border border-border border-t-2 border-t-[#20a6eb] p-6 flex flex-col hover:border-[#20a6eb]/50 transition-colors">
                     <div className="flex items-start justify-between gap-4 mb-4">
                       <h3 className="font-heading font-bold text-lg leading-tight">{topic.title}</h3>
-                      <span className="shrink-0 text-xs font-semibold px-2 py-1 bg-primary/10 text-primary rounded-md">
+                      <span className="shrink-0 text-xs font-semibold px-2 py-1 bg-[#20a6eb]/10 text-[#20a6eb] rounded-md">
                         {topic.categories?.name || 'Uncategorized'}
                       </span>
                     </div>
@@ -639,7 +646,7 @@ const CMSDashboard = () => {
                     </div>
                     <button
                       onClick={() => claimTopicMutation.mutate(topic)}
-                      className="w-full py-2.5 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground font-semibold rounded-xl transition-all"
+                      className="w-full py-2.5 bg-[#20a6eb]/10 text-[#20a6eb] hover:bg-[#20a6eb] hover:text-white font-semibold rounded-xl transition-all"
                     >
                       Claim Topic & Write
                     </button>
@@ -681,6 +688,10 @@ const CMSDashboard = () => {
                isManager={isContentManager || isRegionalEditor}
              />
           </TabsContent>
+
+          <TabsContent value="handbook">
+            <RadarDeskHandbook />
+          </TabsContent>
         </Tabs>
 
         {renderPagination()}
@@ -692,7 +703,7 @@ const CMSDashboard = () => {
 
 const ArticleTable = ({ articles, loading, onEdit, onDelete, onStatusChange, isManager }: any) => {
   return (
-    <div className="bg-card rounded-2xl border border-border overflow-hidden">
+    <div className="bg-card rounded-2xl border border-border border-t-2 border-t-[#20a6eb] overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>

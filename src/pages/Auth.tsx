@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import FirebaseBackground from "@/components/FirebaseBackground";
@@ -14,6 +15,15 @@ const Auth = () => {
   const [fullName, setFullName] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const { user } = useAuth();
+  const from = location.state?.from?.pathname || "/";
+
+  useEffect(() => {
+    if (user) {
+      navigate(from, { replace: true });
+    }
+  }, [user, navigate, from]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,7 +33,7 @@ const Auth = () => {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         toast.success("Welcome back!");
-        navigate("/");
+        navigate(from, { replace: true });
       } else {
         const { error } = await supabase.auth.signUp({
           email,
@@ -34,7 +44,8 @@ const Auth = () => {
           },
         });
         if (error) throw error;
-        toast.success("Check your email to confirm your account!");
+        toast.success("Account created successfully!");
+        navigate(from, { replace: true });
       }
     } catch (err: any) {
       toast.error(err.message);
@@ -48,14 +59,14 @@ const Auth = () => {
       <FirebaseBackground />
       <Navbar />
       <main className="container py-16 flex items-center justify-center">
-        <div className="w-full max-w-md bg-card rounded-2xl border border-border p-8 shadow-lg">
+        <div className="w-full max-w-md bg-card rounded-2xl border border-border border-t-2 border-t-[#20a6eb] p-8 shadow-lg">
           <div className="flex flex-col items-center mb-8">
             <img src={logo} alt="Travel Radar" className="w-12 h-12 mb-4" />
             <h1 className="font-heading font-extrabold text-2xl text-foreground">
-              {isLogin ? "Welcome Back" : "Create Account"}
+              {isLogin ? "Join Travel Radar" : "Create Account"}
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              {isLogin ? "Sign in to your account" : "Join Travel Radar today"}
+              {isLogin ? "Sign in to access your Travel Radar portal" : "Join Travel Radar today"}
             </p>
           </div>
 
@@ -67,7 +78,7 @@ const Auth = () => {
                   type="text"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  className="w-full px-4 py-3 bg-muted border border-border rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary/30"
+                  className="w-full px-4 py-3 bg-muted border border-border rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#20a6eb]/30"
                   placeholder="John Doe"
                   required
                 />
@@ -79,7 +90,7 @@ const Auth = () => {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-3 bg-muted border border-border rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary/30"
+                className="w-full px-4 py-3 bg-muted border border-border rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#20a6eb]/30"
                 placeholder="you@example.com"
                 required
               />
@@ -90,7 +101,7 @@ const Auth = () => {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-3 bg-muted border border-border rounded-xl text-sm outline-none focus:ring-2 focus:ring-primary/30"
+                className="w-full px-4 py-3 bg-muted border border-border rounded-xl text-sm outline-none focus:ring-2 focus:ring-[#20a6eb]/30"
                 placeholder="••••••••"
                 required
                 minLength={6}
@@ -99,10 +110,22 @@ const Auth = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 bg-primary text-primary-foreground font-semibold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="w-full py-3 bg-[#20a6eb] text-white font-semibold rounded-xl hover:bg-[#20a6eb]/90 shadow-md shadow-[#20a6eb]/25 transition-all disabled:opacity-50"
             >
-              {loading ? "Please wait..." : isLogin ? "Sign In" : "Create Account"}
+              {loading ? "Please wait..." : isLogin ? "Sign In" : "Join Travel Radar"}
             </button>
+            {isLogin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail("admin@travelradar.aero");
+                  setPassword("password123");
+                }}
+                className="w-full py-2 bg-muted/60 text-muted-foreground hover:text-foreground text-xs font-medium rounded-lg border border-border transition-colors"
+              >
+                Fill Demo Admin Credentials (admin@travelradar.aero)
+              </button>
+            )}
           </form>
 
           <div className="mt-6 text-center">

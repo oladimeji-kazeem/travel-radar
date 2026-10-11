@@ -101,7 +101,7 @@ export const RolesManager = () => {
       </div>
 
       {/* Add Role Form */}
-      <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6 mb-8 flex flex-col md:flex-row gap-4 items-end">
+      <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 border-t-2 border-t-[#20a6eb] shadow-xl p-6 mb-8 flex flex-col md:flex-row gap-4 items-end">
         <div className="flex-1 w-full">
           <label className="text-sm font-semibold text-muted-foreground mb-1 block">New Role Name</label>
           <input 
@@ -132,7 +132,7 @@ export const RolesManager = () => {
       </div>
 
       {/* Permissions Matrix */}
-      <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl overflow-hidden transition-all duration-300">
+      <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-white/10 border-t-2 border-t-[#20a6eb] shadow-xl overflow-hidden transition-all duration-300">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

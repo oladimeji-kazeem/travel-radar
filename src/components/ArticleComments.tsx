@@ -103,13 +103,13 @@ export const ArticleComments = ({ articleId }: { articleId: string }) => {
         ) : (
           comments?.map((comment: any) => (
             <div key={comment.id} className="flex gap-4 group">
-              <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
-                <span className="font-bold text-primary text-sm">
+              <div className="w-10 h-10 rounded-full bg-[#20a6eb]/15 flex items-center justify-center shrink-0">
+                <span className="font-bold text-[#20a6eb] text-sm">
                   {(comment.profiles?.display_name || "U")[0].toUpperCase()}
                 </span>
               </div>
               <div className="flex-1">
-                <div className="bg-card border border-border p-4 rounded-2xl rounded-tl-none">
+                <div className="bg-card border border-border border-l-2 border-l-[#20a6eb] p-4 rounded-2xl rounded-tl-none">
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-semibold text-sm">
                       {comment.profiles?.display_name || "Anonymous User"}
