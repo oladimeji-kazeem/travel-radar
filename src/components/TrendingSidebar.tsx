@@ -2,7 +2,7 @@ import { TrendingUp, Mail, CheckCircle2, Sparkles, Plane, ArrowRight, ShieldChec
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import ScrollReveal from "@/components/ScrollReveal";
 
 const TrendingSidebar = () => {
@@ -19,7 +19,7 @@ const TrendingSidebar = () => {
   const { data: trending } = useQuery({
     queryKey: ["trending-articles"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("articles")
         .select("id, title, slug, views")
         .eq("is_published", true)

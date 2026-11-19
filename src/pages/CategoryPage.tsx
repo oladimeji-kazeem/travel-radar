@@ -1,6 +1,6 @@
 import { useParams, Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import { format } from "date-fns";
 import { Clock, ArrowLeft } from "lucide-react";
 import FirebaseBackground from "@/components/FirebaseBackground";
@@ -26,7 +26,7 @@ const CategoryPage = () => {
   const { data: category } = useQuery({
     queryKey: ["category", slug],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("categories")
         .select("*")
         .eq("slug", slug!)
@@ -42,7 +42,7 @@ const CategoryPage = () => {
     queryFn: async () => {
       const from = (page - 1) * ITEMS_PER_PAGE;
       const to = from + ITEMS_PER_PAGE - 1;
-      const { data, count, error } = await supabase
+      const { data, count, error } = await db
         .from("articles")
         .select("*", { count: "exact" })
         .eq("category_id", category!.id)

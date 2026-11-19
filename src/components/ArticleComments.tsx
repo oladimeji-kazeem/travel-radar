@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { MessageSquare, Send, Trash2 } from "lucide-react";
@@ -14,7 +14,7 @@ export const ArticleComments = ({ articleId }: { articleId: string }) => {
   const { data: comments, isLoading } = useQuery({
     queryKey: ["comments", articleId],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("comments")
         .select(`
           id,
@@ -32,7 +32,7 @@ export const ArticleComments = ({ articleId }: { articleId: string }) => {
 
   const postMutation = useMutation({
     mutationFn: async (content: string) => {
-      const { error } = await supabase.from("comments").insert({
+      const { error } = await db.from("comments").insert({
         article_id: articleId,
         user_id: user?.id,
         content,
@@ -49,7 +49,7 @@ export const ArticleComments = ({ articleId }: { articleId: string }) => {
 
   const deleteMutation = useMutation({
     mutationFn: async (commentId: string) => {
-      const { error } = await supabase.from("comments").delete().eq("id", commentId);
+      const { error } = await db.from("comments").delete().eq("id", commentId);
       if (error) throw error;
     },
     onSuccess: () => {

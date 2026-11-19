@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import { toast } from "sonner";
 import { 
   Briefcase, 
@@ -37,7 +37,7 @@ const Careers = () => {
   const { data: jobs, isLoading: jobsLoading } = useQuery({
     queryKey: ["active-jobs"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("jobs")
         .select("*")
         .eq("is_active", true)
@@ -59,21 +59,21 @@ const Careers = () => {
       const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${fileExt}`;
       const filePath = `resumes/${fileName}`;
       
-      const { error: uploadError } = await supabase.storage
+      const { error: uploadError } = await db.storage
         .from("job-resumes")
         .upload(filePath, resumeFile);
 
       if (uploadError) throw new Error(`Resume upload failed: ${uploadError.message}`);
 
       // Get Resume URL
-      const { data: urlData } = supabase.storage
+      const { data: urlData } = db.storage
         .from("job-resumes")
         .getPublicUrl(filePath);
 
       const resumeUrl = urlData.publicUrl;
 
       // 2. Insert application details into database
-      const { error: insertError } = await supabase
+      const { error: insertError } = await db
         .from("job-applications")
         .insert({
           job_id: selectedJob.id,

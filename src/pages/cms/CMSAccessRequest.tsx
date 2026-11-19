@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Navbar from "@/components/Navbar";
@@ -15,7 +15,7 @@ const CMSAccessRequest = () => {
   const { data: requestStatus, isLoading: statusLoading } = useQuery({
     queryKey: ["role-request", user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("role_requests")
         .select("*")
         .eq("user_id", user?.id)
@@ -30,7 +30,7 @@ const CMSAccessRequest = () => {
 
   const requestMutation = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("role_requests").insert({
+      const { error } = await db.from("role_requests").insert({
         user_id: user?.id,
         requested_role: requestedRole
       });

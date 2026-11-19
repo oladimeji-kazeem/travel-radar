@@ -1,21 +1,18 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, useLocation, Navigate } from "react-router-dom";
 import { useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { HelmetProvider } from "react-helmet-async";
-import Index from "./pages/Index.tsx";
 import Auth from "./pages/Auth.tsx";
-import ArticlePage from "./pages/ArticlePage.tsx";
-import CategoryPage from "./pages/CategoryPage.tsx";
 import AdminDashboard from "./pages/admin/AdminDashboard.tsx";
 import CMSDashboard from "./pages/cms/CMSDashboard.tsx";
 import CMSAccessRequest from "./pages/cms/CMSAccessRequest.tsx";
-import SearchPage from "./pages/SearchPage.tsx";
-import NotFound from "./pages/NotFound.tsx";
+import Profile from "./pages/Profile.tsx";
+import HRDashboard from "./pages/hr/HRDashboard.tsx";
 import Unauthorized from "./pages/Unauthorized.tsx";
 import { InternalRoute } from "./components/InternalRoute.tsx";
 
@@ -26,10 +23,6 @@ const AuthRoute = ({ children }: { children: JSX.Element }) => {
   if (!user) return <Navigate to="/auth" state={{ from: location }} replace />;
   return children;
 };
-
-import Profile from "./pages/Profile.tsx";
-import Careers from "./pages/Careers.tsx";
-import HRDashboard from "./pages/hr/HRDashboard.tsx";
 
 const queryClient = new QueryClient();
 
@@ -56,7 +49,7 @@ const AnalyticsTracker = () => {
           sessionStorage.setItem('analytics_session_id', sessionId);
         }
 
-        await supabase.from('analytics_events').insert([{
+        await db.from('analytics_events').insert([{
           event_type: 'page_view',
           page_path: location.pathname,
           country: country,
@@ -86,19 +79,24 @@ const App = () => (
           <AuthProvider>
             <AnalyticsTracker />
             <Routes>
-              <Route path="/" element={<Index />} />
+              {/* Root redirects directly to CMS / Writer's Portal */}
+              <Route path="/" element={<Navigate to="/cms" replace />} />
               <Route path="/auth" element={<Auth />} />
-              <Route path="/article/:slug" element={<ArticlePage />} />
-              <Route path="/category/:slug" element={<CategoryPage />} />
-              <Route path="/search" element={<SearchPage />} />
-              <Route path="/profile" element={<InternalRoute><Profile /></InternalRoute>} />
-              <Route path="/admin" element={<InternalRoute><AdminDashboard /></InternalRoute>} />
               <Route path="/cms" element={<AuthRoute><CMSDashboard /></AuthRoute>} />
               <Route path="/cms-request" element={<AuthRoute><CMSAccessRequest /></AuthRoute>} />
+              <Route path="/profile" element={<AuthRoute><Profile /></AuthRoute>} />
+              <Route path="/admin" element={<InternalRoute><AdminDashboard /></InternalRoute>} />
               <Route path="/hr" element={<InternalRoute><HRDashboard /></InternalRoute>} />
-              <Route path="/careers" element={<Careers />} />
               <Route path="/unauthorized" element={<Unauthorized />} />
-              <Route path="*" element={<NotFound />} />
+
+              {/* Stripped public routes - permanently redirect to internal CMS to avoid SEO collision */}
+              <Route path="/article/*" element={<Navigate to="/cms" replace />} />
+              <Route path="/category/*" element={<Navigate to="/cms" replace />} />
+              <Route path="/search" element={<Navigate to="/cms" replace />} />
+              <Route path="/careers" element={<Navigate to="/cms" replace />} />
+
+              {/* Catch-all redirects to CMS */}
+              <Route path="*" element={<Navigate to="/cms" replace />} />
             </Routes>
           </AuthProvider>
         </BrowserRouter>

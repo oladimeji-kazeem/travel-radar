@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import { toast } from "sonner";
 import { User, Mail, Shield, Camera, Save, Loader2 } from "lucide-react";
 import Navbar from "@/components/Navbar";
@@ -20,7 +20,7 @@ const Profile = () => {
     const fetchProfile = async () => {
       if (!user) return;
       try {
-        const { data, error } = await supabase
+        const { data, error } = await db
           .from("profiles")
           .select("display_name, avatar_url")
           .eq("user_id", user.id)
@@ -54,7 +54,7 @@ const Profile = () => {
         updated_at: new Date().toISOString(),
       };
 
-      const { error } = await supabase.from("profiles").upsert(updates);
+      const { error } = await db.from("profiles").upsert(updates);
       if (error) throw error;
       
       toast.success("Profile updated successfully!");
@@ -76,26 +76,26 @@ const Profile = () => {
       const fileExt = file.name.split(".").pop();
       const filePath = `${user?.id}-${Math.random()}.${fileExt}`;
 
-      const { error: uploadError } = await supabase.storage
+      const { error: uploadError } = await db.storage
         .from("avatars")
         .upload(filePath, file);
 
       if (uploadError) {
         // Fallback to article-images if avatars bucket doesn't exist
         if (uploadError.message.includes("Bucket not found")) {
-            const { error: fallbackError } = await supabase.storage
+            const { error: fallbackError } = await db.storage
             .from("article-images")
             .upload(filePath, file);
             if (fallbackError) throw fallbackError;
             
-            const { data } = supabase.storage.from("article-images").getPublicUrl(filePath);
+            const { data } = db.storage.from("article-images").getPublicUrl(filePath);
             setAvatarUrl(data.publicUrl);
             toast.success("Avatar uploaded! (using fallback bucket)");
         } else {
             throw uploadError;
         }
       } else {
-        const { data } = supabase.storage.from("avatars").getPublicUrl(filePath);
+        const { data } = db.storage.from("avatars").getPublicUrl(filePath);
         setAvatarUrl(data.publicUrl);
         toast.success("Avatar uploaded!");
       }

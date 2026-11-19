@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import { toast } from "sonner";
 import { ShieldCheck, Plus, Trash2, KeyRound } from "lucide-react";
 
@@ -12,7 +12,7 @@ export const RolesManager = () => {
   const { data: roles, isLoading: rolesLoading } = useQuery({
     queryKey: ["admin-roles"],
     queryFn: async () => {
-      const { data, error } = await supabase.from('roles').select('*').order('name');
+      const { data, error } = await db.from('roles').select('*').order('name');
       if (error) throw error;
       return data || [];
     }
@@ -21,7 +21,7 @@ export const RolesManager = () => {
   const { data: permissions, isLoading: permissionsLoading } = useQuery({
     queryKey: ["admin-permissions"],
     queryFn: async () => {
-      const { data, error } = await supabase.from('permissions').select('*').order('resource');
+      const { data, error } = await db.from('permissions').select('*').order('resource');
       if (error) throw error;
       return data || [];
     }
@@ -30,7 +30,7 @@ export const RolesManager = () => {
   const { data: rolePermissions } = useQuery({
     queryKey: ["admin-role-permissions"],
     queryFn: async () => {
-      const { data, error } = await supabase.from('role_permissions').select('*');
+      const { data, error } = await db.from('role_permissions').select('*');
       if (error) throw error;
       return data || [];
     }
@@ -39,7 +39,7 @@ export const RolesManager = () => {
   const createRole = useMutation({
     mutationFn: async () => {
       if (!newRoleName.trim()) throw new Error("Role name is required");
-      const { error } = await supabase.from('roles').insert([{
+      const { error } = await db.from('roles').insert([{
         name: newRoleName.trim().toLowerCase(),
         description: newRoleDesc.trim()
       }]);
@@ -56,7 +56,7 @@ export const RolesManager = () => {
 
   const deleteRole = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from('roles').delete().eq('id', id);
+      const { error } = await db.from('roles').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -70,13 +70,13 @@ export const RolesManager = () => {
     mutationFn: async ({ roleId, permissionId, hasPermission }: { roleId: string, permissionId: string, hasPermission: boolean }) => {
       if (hasPermission) {
         // Remove permission
-        const { error } = await supabase.from('role_permissions')
+        const { error } = await db.from('role_permissions')
           .delete()
           .match({ role_id: roleId, permission_id: permissionId });
         if (error) throw error;
       } else {
         // Add permission
-        const { error } = await supabase.from('role_permissions')
+        const { error } = await db.from('role_permissions')
           .insert([{ role_id: roleId, permission_id: permissionId }]);
         if (error) throw error;
       }

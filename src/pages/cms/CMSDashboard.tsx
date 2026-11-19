@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { 
@@ -15,13 +15,15 @@ import {
   AlertTriangle, 
   Users, 
   TrendingUp, 
-  FileText
+  FileText,
+  MessageSquare
 } from "lucide-react";
 import FirebaseBackground from "@/components/FirebaseBackground";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ArticleEditor from "@/components/admin/ArticleEditor";
 import { RadarDeskHandbook } from "@/components/admin/RadarDeskHandbook";
+import { sendArticleStatusNotification } from "@/services/notifications";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import {
@@ -73,7 +75,7 @@ const CMSDashboard = () => {
       const from = (page - 1) * ITEMS_PER_PAGE;
       const to = from + ITEMS_PER_PAGE - 1;
       
-      let query = supabase
+      let query = db
         .from("articles")
         .select("*, categories(name), topics(deadline_hours, claimed_at), profiles!articles_author_id_fkey(missed_deadlines_count)", { count: "exact" })
         .order("created_at", { ascending: false });
@@ -106,7 +108,7 @@ const CMSDashboard = () => {
     queryFn: async () => {
       const from = (page - 1) * ITEMS_PER_PAGE;
       const to = from + ITEMS_PER_PAGE - 1;
-      const { data, count, error } = await supabase
+      const { data, count, error } = await db
         .from("topics")
         .select("*, categories(name)", { count: "exact" })
         .eq("status", "available")
@@ -128,14 +130,14 @@ const CMSDashboard = () => {
 
       if (!isManager) {
         // Fetch Author's own metrics
-        const { data: articles, error } = await supabase
+        const { data: articles, error } = await db
           .from("articles")
           .select("views, status, title")
           .eq("author_id", user.id);
         
         if (error) throw error;
 
-        const { data: profile, error: profileError } = await supabase
+        const { data: profile, error: profileError } = await db
           .from("profiles")
           .select("missed_deadlines_count")
           .eq("user_id", user.id)
@@ -168,7 +170,7 @@ const CMSDashboard = () => {
         };
       } else {
         // Fetch Manager Platform-wide metrics
-        const { data: articles, error } = await supabase
+        const { data: articles, error } = await db
           .from("articles")
           .select("views, status, categories(name)");
         
@@ -179,7 +181,7 @@ const CMSDashboard = () => {
         const pendingCount = articles?.filter(a => a.status === "pending").length || 0;
         
         // Get count of registered authors
-        const { count: authorsCount, error: authErr } = await supabase
+        const { count: authorsCount, error: authErr } = await db
           .from("user_roles")
           .select("*", { count: "exact", head: true })
           .eq("role", "author");
@@ -214,7 +216,7 @@ const CMSDashboard = () => {
   const categoriesQuery = useQuery({
     queryKey: ["editor-categories"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("categories").select("id, name").order("name");
+      const { data, error } = await db.from("categories").select("id, name").order("name");
       if (error) throw error;
       return data;
     }
@@ -232,7 +234,7 @@ const CMSDashboard = () => {
   // Reclaim expired topics implicitly
   useEffect(() => {
     if (isAuthor) {
-      supabase.rpc('reclaim_expired_topics').then(({ data, error }) => {
+      db.rpc('reclaim_expired_topics').then(({ data, error }) => {
         if (!error && data && data > 0) {
           queryClient.invalidateQueries({ queryKey: ["cms-topics"] });
           queryClient.invalidateQueries({ queryKey: ["cms-articles"] });
@@ -251,7 +253,7 @@ const CMSDashboard = () => {
   // Mutations
   const createTopicMutation = useMutation({
     mutationFn: async (topic: any) => {
-      const { error } = await supabase.from("topics").insert({
+      const { error } = await db.from("topics").insert({
         title: topic.title,
         description: topic.description,
         category_id: topic.category_id || null,
@@ -273,13 +275,13 @@ const CMSDashboard = () => {
 
   const claimTopicMutation = useMutation({
     mutationFn: async (topic: any) => {
-      const { error: topicError } = await supabase
+      const { error: topicError } = await db
         .from("topics")
         .update({ status: "claimed", claimed_by: user?.id, claimed_at: new Date().toISOString() })
         .eq("id", topic.id);
       if (topicError) throw topicError;
 
-      const { data: article, error: articleError } = await supabase
+      const { data: article, error: articleError } = await db
         .from("articles")
         .insert({
           title: topic.title,
@@ -310,7 +312,7 @@ const CMSDashboard = () => {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("articles").delete().eq("id", id);
+      const { error } = await db.from("articles").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -322,8 +324,8 @@ const CMSDashboard = () => {
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const { error } = await supabase
+    mutationFn: async ({ id, status, rejectionReason }: { id: string; status: string; rejectionReason?: string }) => {
+      const { error } = await db
         .from("articles")
         .update({
           status,
@@ -332,6 +334,20 @@ const CMSDashboard = () => {
         })
         .eq("id", id);
       if (error) throw error;
+
+      // Trigger Office 365 SMTP email notification on approval or rejection
+      const targetArticle = articles?.find(a => a.id === id);
+      if (status === "published" || status === "rejected") {
+        sendArticleStatusNotification({
+          articleId: id,
+          status: status as "published" | "rejected",
+          rejectionReason: rejectionReason || "Editorial revisions requested before publication.",
+          articleTitle: targetArticle?.title || "Article",
+          articleSlug: targetArticle?.slug || "",
+          authorName: targetArticle?.author_name || "Writer",
+          editorName: user?.user_metadata?.full_name || user?.email || "RadarDesk Editorial Desk"
+        });
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["cms-articles"] });
@@ -410,7 +426,7 @@ const CMSDashboard = () => {
             </div>
             <h1 className="font-heading font-extrabold text-3xl text-foreground flex items-center gap-2">
               <LayoutDashboard className="w-8 h-8 text-primary" />
-              CMS Workspace
+              Writer's Portal Dashboard
             </h1>
           </div>
           <div className="flex gap-3">
@@ -723,7 +739,14 @@ const ArticleTable = ({ articles, loading, onEdit, onDelete, onStatusChange, isM
               articles.map((article: any) => (
                 <tr key={article.id} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
                   <td className="p-4">
-                    <p className="font-medium text-foreground">{article.title}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-medium text-foreground">{article.title}</p>
+                      {article.status === 'rejected' && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-600 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded-md border border-rose-200/60">
+                          <MessageSquare className="w-3 h-3" /> Revisions Needed
+                        </span>
+                      )}
+                    </div>
                     <div className="text-xs text-muted-foreground mt-0.5 space-x-2">
                        <span>{article.author_name || "—"}</span>
                        {article.topics?.claimed_at && article.topics?.deadline_hours && article.status === 'draft' && (

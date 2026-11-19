@@ -1,6 +1,6 @@
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import { format } from "date-fns";
 import { Clock, ArrowLeft, User } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -20,7 +20,7 @@ const ArticlePage = () => {
   const { data: article, isLoading } = useQuery({
     queryKey: ["article", slug],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("articles")
         .select("*, categories(name, slug)")
         .eq("slug", slug!)
@@ -39,7 +39,7 @@ const ArticlePage = () => {
       // Increment view count via RPC
       const trackView = async () => {
         try {
-          await supabase.rpc('increment_view_count', { article_slug: slug });
+          await db.rpc('increment_view_count', { article_slug: slug });
         } catch (error) {
           console.error("Failed to increment view count:", error);
         }
@@ -56,7 +56,7 @@ const ArticlePage = () => {
     queryKey: ["bookmark", article?.id],
     queryFn: async () => {
       if (!user || !article?.id) return false;
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("bookmarks")
         .select("id")
         .eq("user_id", user.id)
@@ -72,7 +72,7 @@ const ArticlePage = () => {
     mutationFn: async () => {
       if (!user) throw new Error("Please sign in to bookmark articles.");
       if (isBookmarked) {
-        const { error } = await supabase
+        const { error } = await db
           .from("bookmarks")
           .delete()
           .eq("user_id", user.id)
@@ -80,7 +80,7 @@ const ArticlePage = () => {
         if (error) throw error;
         return false;
       } else {
-        const { error } = await supabase
+        const { error } = await db
           .from("bookmarks")
           .insert({ user_id: user.id, article_id: article!.id });
         if (error) throw error;
@@ -98,7 +98,7 @@ const ArticlePage = () => {
   const { data: relatedArticles } = useQuery({
     queryKey: ["related-articles", article?.category_id, article?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("articles")
         .select("*, categories(name, slug)")
         .eq("is_published", true)
@@ -195,7 +195,7 @@ const ArticlePage = () => {
                 )}
                 {article.content && /<[a-z][\s\S]*>/i.test(article.content) ? (
                   <div 
-                    className="prose prose-lg max-w-none text-foreground leading-relaxed [&_img]:rounded-2xl [&_img]:my-8 [&_img]:w-full [&_img]:shadow-md [&_figure]:my-8 [&_figcaption]:text-xs [&_figcaption]:text-muted-foreground [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:italic [&_blockquote]:border-l-4 [&_blockquote]:border-[#20a6eb] [&_blockquote]:pl-4 [&_blockquote]:py-1 [&_blockquote]:italic [&_blockquote]:text-muted-foreground [&_blockquote]:my-6 [&_h1]:font-heading [&_h1]:font-bold [&_h1]:text-3xl [&_h1]:mt-10 [&_h1]:mb-4 [&_h2]:font-heading [&_h2]:font-bold [&_h2]:text-2xl [&_h2]:mt-8 [&_h2]:mb-4 [&_h3]:font-heading [&_h3]:font-semibold [&_h3]:text-xl [&_h3]:mt-6 [&_h3]:mb-3 [&_p]:mb-5 [&_p]:text-base [&_p]:md:text-lg [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-6 [&_li]:mb-1.5 [&_a]:text-[#20a6eb] [&_a]:underline hover:[&_a]:opacity-80"
+                    className="prose prose-lg max-w-none text-foreground leading-relaxed [&_img]:rounded-2xl [&_img]:my-8 [&_img]:w-full [&_img]:shadow-md [&_figure]:my-8 [&_figcaption]:text-xs [&_figcaption]:text-muted-foreground [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:italic [&_blockquote]:border-l-4 [&_blockquote]:border-[#20a6eb] [&_blockquote]:pl-4 [&_blockquote]:py-1 [&_blockquote]:italic [&_blockquote]:text-muted-foreground [&_blockquote]:my-6 [&_h1]:font-heading [&_h1]:font-bold [&_h1]:text-3xl [&_h1]:mt-10 [&_h1]:mb-4 [&_h2]:font-heading [&_h2]:font-bold [&_h2]:text-2xl [&_h2]:mt-8 [&_h2]:mb-4 [&_h3]:font-heading [&_h3]:font-semibold [&_h3]:text-xl [&_h3]:mt-6 [&_h3]:mb-3 [&_h4]:font-heading [&_h4]:font-semibold [&_h4]:text-lg [&_h4]:mt-4 [&_h4]:mb-2 [&_p]:mb-5 [&_p]:text-base [&_p]:md:text-lg [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-6 [&_li]:mb-1.5 [&_a]:text-[#20a6eb] [&_a]:underline hover:[&_a]:opacity-80 [&_iframe]:w-full [&_iframe]:aspect-video [&_iframe]:rounded-2xl [&_iframe]:my-8 [&_pre]:bg-muted [&_pre]:p-4 [&_pre]:rounded-xl [&_pre]:my-6 [&_pre]:overflow-x-auto [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-sm"
                     dangerouslySetInnerHTML={{ __html: article.content }}
                   />
                 ) : (

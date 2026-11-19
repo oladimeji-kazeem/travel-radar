@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import { format } from "date-fns";
 import { Search, Clock, ArrowLeft } from "lucide-react";
 import FirebaseBackground from "@/components/FirebaseBackground";
@@ -34,7 +34,7 @@ const SearchPage = () => {
       const from = (page - 1) * ITEMS_PER_PAGE;
       const to = from + ITEMS_PER_PAGE - 1;
       const searchTerm = `%${query.trim()}%`;
-      const { data, count, error } = await supabase
+      const { data, count, error } = await db
         .from("articles")
         .select("*, categories(name, slug)", { count: "exact" })
         .eq("is_published", true)

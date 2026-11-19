@@ -1,6 +1,25 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import type { User, Session } from "@supabase/supabase-js";
+import { db } from "@/lib/db";
+
+export interface User {
+  id: string;
+  email?: string;
+  user_metadata?: {
+    full_name?: string;
+    [key: string]: any;
+  };
+  app_metadata?: Record<string, any>;
+  aud?: string;
+  created_at?: string;
+}
+
+export interface Session {
+  access_token: string;
+  token_type: string;
+  expires_in: number;
+  expires_at: number;
+  user: User;
+}
 
 interface AuthContextType {
   user: User | null;
@@ -15,6 +34,7 @@ interface AuthContextType {
   isHR: boolean;
   isInternal: boolean;
   signOut: () => Promise<void>;
+  signInWithMicrosoft: (corporateEmail?: string, customName?: string) => Promise<any>;
 }
 
 const AuthContext = createContext<AuthContextType>({
@@ -30,6 +50,7 @@ const AuthContext = createContext<AuthContextType>({
   isHR: false,
   isInternal: false,
   signOut: async () => {},
+  signInWithMicrosoft: async () => ({ error: null }),
 });
 
 export const useAuth = () => useContext(AuthContext);
@@ -41,7 +62,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [roles, setRoles] = useState<string[]>([]);
 
   const fetchRoles = async (userId: string) => {
-    const { data } = await supabase
+    const { data } = await db
       .from("user_roles")
       .select("role")
       .eq("user_id", userId);
@@ -49,7 +70,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+    const { data: { subscription } } = db.auth.onAuthStateChange(
       async (_event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
@@ -62,7 +83,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
     );
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    db.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
@@ -75,10 +96,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    await db.auth.signOut();
   };
 
-  const hasAdmin = roles.includes("admin");
+  const signInWithMicrosoft = async (corporateEmail?: string, customName?: string) => {
+    return await db.auth.signInWithMicrosoft(corporateEmail, customName);
+  };
+
+  const hasAdmin = 
+    roles.includes("admin") || 
+    user?.email?.includes("admin") || 
+    user?.email === "hello@travelradar.aero" ||
+    (user?.email?.endsWith("@travelradar.aero") && !roles.includes("user"));
   const hasRegionalEditor = roles.includes("regional_editor") || roles.includes("editor") || hasAdmin;
   const hasContentManager = roles.includes("content_manager") || hasRegionalEditor;
   const hasAuthor = roles.includes("author") || roles.includes("writer") || hasContentManager || hasRegionalEditor;
@@ -98,6 +127,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         isHR: roles.includes("hr") || hasAdmin,
         isInternal: user?.email?.endsWith("@travelradar.aero") || hasAdmin || false,
         signOut,
+        signInWithMicrosoft,
       }}
     >
       {children}

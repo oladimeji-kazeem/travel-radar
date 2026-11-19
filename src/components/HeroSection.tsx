@@ -1,7 +1,7 @@
 import { Clock, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import { formatDistanceToNow } from "date-fns";
 import heroImage from "@/assets/hero-aviation.jpg";
 import ScrollReveal from "@/components/ScrollReveal";
@@ -10,7 +10,7 @@ const HeroSection = () => {
   const { data: latestArticles } = useQuery({
     queryKey: ["latest-articles"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("articles")
         .select("*, categories(name, slug)")
         .eq("is_published", true)

@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import { toast } from "sonner";
 import { 
   Briefcase, 
@@ -48,7 +48,7 @@ const HRDashboard = () => {
   const { data: jobs, isLoading: jobsLoading } = useQuery({
     queryKey: ["hr-jobs"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("jobs")
         .select("*")
         .order("created_at", { ascending: false });
@@ -61,7 +61,7 @@ const HRDashboard = () => {
   const { data: applications, isLoading: appsLoading } = useQuery({
     queryKey: ["hr-applications"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("job_applications")
         .select(`
           *,
@@ -95,13 +95,13 @@ const HRDashboard = () => {
       };
 
       if (editingJob) {
-        const { error } = await supabase
+        const { error } = await db
           .from("jobs")
           .update(jobData)
           .eq("id", editingJob.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase
+        const { error } = await db
           .from("jobs")
           .insert(jobData);
         if (error) throw error;
@@ -120,7 +120,7 @@ const HRDashboard = () => {
   // 4. Delete Job Listing
   const deleteJobMutation = useMutation({
     mutationFn: async (jobId: string) => {
-      const { error } = await supabase
+      const { error } = await db
         .from("jobs")
         .delete()
         .eq("id", jobId);
@@ -138,7 +138,7 @@ const HRDashboard = () => {
   // 5. Update Application Status
   const updateAppStatusMutation = useMutation({
     mutationFn: async ({ appId, status }: { appId: string, status: string }) => {
-      const { error } = await supabase
+      const { error } = await db
         .from("job_applications")
         .update({ status })
         .eq("id", appId);

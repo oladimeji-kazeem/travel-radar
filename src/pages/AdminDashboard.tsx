@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Plus, Edit, Trash2, Eye, EyeOff, LogOut, LayoutDashboard } from "lucide-react";
@@ -20,7 +20,7 @@ const AdminDashboard = () => {
   const { data: articles, isLoading } = useQuery({
     queryKey: ["admin-articles"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("articles")
         .select("*, categories(name)")
         .order("created_at", { ascending: false });
@@ -32,7 +32,7 @@ const AdminDashboard = () => {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("articles").delete().eq("id", id);
+      const { error } = await db.from("articles").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -44,7 +44,7 @@ const AdminDashboard = () => {
 
   const togglePublishMutation = useMutation({
     mutationFn: async ({ id, is_published }: { id: string; is_published: boolean }) => {
-      const { error } = await supabase
+      const { error } = await db
         .from("articles")
         .update({
           is_published,
@@ -95,7 +95,7 @@ const AdminDashboard = () => {
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
             <LayoutDashboard className="w-6 h-6 text-primary" />
-            <h1 className="font-heading font-extrabold text-2xl text-foreground">CMS Dashboard</h1>
+            <h1 className="font-heading font-extrabold text-2xl text-foreground">Writer's Portal Dashboard</h1>
           </div>
           <div className="flex gap-3">
             <button

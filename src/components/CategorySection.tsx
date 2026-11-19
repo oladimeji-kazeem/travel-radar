@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { db } from "@/lib/db";
 import { format } from "date-fns";
 import { Clock, ChevronRight } from "lucide-react";
 import ScrollReveal from "@/components/ScrollReveal";
@@ -21,7 +21,7 @@ const CategorySection = ({ title, slugs, linkTo, colorClass = "bg-[#20a6eb]", de
     queryKey: ["category-section", title, slugs],
     queryFn: async () => {
       // First get the category IDs for the given slugs
-      const { data: categories } = await supabase
+      const { data: categories } = await db
         .from("categories")
         .select("id")
         .in("slug", slugs);
@@ -31,7 +31,7 @@ const CategorySection = ({ title, slugs, linkTo, colorClass = "bg-[#20a6eb]", de
       const categoryIds = categories.map(c => c.id);
 
       // Then fetch the latest 4 articles for those categories
-      const { data, error } = await supabase
+      const { data, error } = await db
         .from("articles")
         .select("*, categories(name, slug)")
         .eq("is_published", true)
