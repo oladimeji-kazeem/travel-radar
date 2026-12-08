@@ -104,9 +104,13 @@ async function callXmlRpc(methodName, paramsArray = [], configOverride = null) {
 }
 
 /**
- * Convert JS Object to XML-RPC struct / array
+ * Convert JS Object to XML-RPC struct / array / base64
  */
 function objectToXmlRpcValue(obj) {
+  if (obj && typeof obj === 'object' && typeof obj.__xmlrpc_base64 === 'string') {
+    return `<base64>${obj.__xmlrpc_base64}</base64>`;
+  }
+
   if (Array.isArray(obj)) {
     let items = '';
     for (const item of obj) {
@@ -131,6 +135,290 @@ function objectToXmlRpcValue(obj) {
     return `<boolean>${obj ? 1 : 0}</boolean>`;
   }
   return `<string>${escapeXml(String(obj))}</string>`;
+}
+
+/**
+ * Decode basic XML entities
+ */
+function unescapeXml(str = '') {
+  return String(str)
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#039;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+// In-memory cache of WordPress authors (5-minute TTL)
+let wpUsersCache = { fetchedAt: 0, users: [] };
+
+/**
+ * Fetch WordPress author users via wp.getUsers and match by email (primary) or display_name (fallback)
+ */
+export async function findWordPressAuthorId(authorEmail, authorName, configOverride = null) {
+  const emailNorm = (authorEmail || '').trim().toLowerCase();
+  const nameNorm = (authorName || '').trim().toLowerCase();
+  if (!emailNorm && !nameNorm) return null;
+
+  const cfg = configOverride || await getWpConfig();
+
+  try {
+    const now = Date.now();
+    if (now - wpUsersCache.fetchedAt > 5 * 60 * 1000 || wpUsersCache.users.length === 0) {
+      const xml = await callXmlRpc('wp.getUsers', [
+        1,
+        cfg.username,
+        cfg.password,
+        { who: 'authors', number: 500 },
+        ['user_id', 'username', 'email', 'display_name']
+      ], cfg);
+
+      const users = [];
+      const structRegex = /<struct>([\s\S]*?)<\/struct>/g;
+      let m;
+      while ((m = structRegex.exec(xml)) !== null) {
+        const block = m[1];
+        const getField = (field) => {
+          const fm = block.match(new RegExp(`<name>${field}<\\/name>\\s*<value>\\s*<(?:string|int)>(.*?)<\\/(?:string|int)>\\s*<\\/value>`, 's'));
+          return fm ? unescapeXml(fm[1].trim()) : '';
+        };
+        const uid = parseInt(getField('user_id'), 10);
+        if (!Number.isNaN(uid)) {
+          users.push({
+            user_id: uid,
+            username: getField('username'),
+            email: getField('email').toLowerCase(),
+            display_name: getField('display_name').toLowerCase(),
+          });
+        }
+      }
+      wpUsersCache = { fetchedAt: now, users };
+      console.log(`[WordPress] Cached ${users.length} WordPress author accounts.`);
+    }
+
+    // 1. Exact email match (highest priority)
+    if (emailNorm) {
+      const byEmail = wpUsersCache.users.find(u => u.email === emailNorm);
+      if (byEmail) {
+        console.log(`[WordPress] Matched author email "${emailNorm}" -> WP user_id #${byEmail.user_id}`);
+        return byEmail.user_id;
+      }
+    }
+
+    // 2. Fallback: display_name or username match
+    if (nameNorm) {
+      const byName = wpUsersCache.users.find(
+        u => u.display_name === nameNorm || u.username.toLowerCase() === nameNorm
+      );
+      if (byName) {
+        console.log(`[WordPress] Matched author name "${authorName}" -> WP user_id #${byName.user_id}`);
+        return byName.user_id;
+      }
+    }
+
+    console.warn(`[WordPress] No WP author match for email="${authorEmail || ''}", name="${authorName || ''}"`);
+    return null;
+  } catch (err) {
+    console.warn('[WordPress Author Lookup Warning]', err.message);
+    return null;
+  }
+}
+
+/**
+ * Download an image (URL or base64 data URI) and upload it to WordPress Media Library via wp.uploadFile
+ */
+export async function uploadImageToWordPress(imageUrl, meta = {}, configOverride = null) {
+  if (!imageUrl || typeof imageUrl !== 'string') return null;
+  const trimmed = imageUrl.trim();
+  if (!trimmed) return null;
+
+  const cfg = configOverride || await getWpConfig();
+
+  try {
+    let buffer;
+    let mimeType = 'image/jpeg';
+    let ext = 'jpg';
+
+    if (trimmed.startsWith('data:image/')) {
+      const match = trimmed.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/s);
+      if (!match) {
+        throw new Error('Invalid base64 image data URI');
+      }
+      mimeType = match[1].toLowerCase();
+      buffer = Buffer.from(match[2], 'base64');
+    } else if (/^https?:\/\//i.test(trimmed)) {
+      const res = await fetch(trimmed, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; RadarDesk-CMS/1.0; +https://radardesk.travelradar.aero)',
+          'Accept': 'image/*,*/*;q=0.8',
+        },
+      });
+      if (!res.ok) {
+        throw new Error(`Failed to download featured image (HTTP ${res.status})`);
+      }
+      const ct = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (ct.startsWith('image/')) {
+        mimeType = ct;
+      } else if (/\.png(\?|$)/i.test(trimmed)) {
+        mimeType = 'image/png';
+      } else if (/\.webp(\?|$)/i.test(trimmed)) {
+        mimeType = 'image/webp';
+      } else if (/\.gif(\?|$)/i.test(trimmed)) {
+        mimeType = 'image/gif';
+      }
+      buffer = Buffer.from(await res.arrayBuffer());
+    } else {
+      return null;
+    }
+
+    if (!buffer || buffer.length === 0) {
+      throw new Error('Downloaded image is empty');
+    }
+
+    const mimeToExt = {
+      'image/jpeg': 'jpg',
+      'image/jpg': 'jpg',
+      'image/png': 'png',
+      'image/webp': 'webp',
+      'image/gif': 'gif',
+    };
+    ext = mimeToExt[mimeType] || 'jpg';
+
+    const safeSlug = (meta.slug || 'featured-image')
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60) || 'featured-image';
+    const fileName = `${safeSlug}-${Date.now()}.${ext}`;
+
+    const uploadXml = await callXmlRpc('wp.uploadFile', [
+      1,
+      cfg.username,
+      cfg.password,
+      {
+        name: fileName,
+        type: mimeType,
+        bits: { __xmlrpc_base64: buffer.toString('base64') },
+        overwrite: true,
+      }
+    ], cfg);
+
+    const idMatch = uploadXml.match(/<name>id<\/name>\s*<value>\s*<(?:string|int)>(\d+)<\/(?:string|int)>\s*<\/value>/i);
+    const urlMatch = uploadXml.match(/<name>url<\/name>\s*<value>\s*<string>(.*?)<\/string>\s*<\/value>/i);
+
+    if (!idMatch) {
+      throw new Error('WordPress wp.uploadFile did not return an attachment ID');
+    }
+
+    const attachmentId = parseInt(idMatch[1], 10);
+    const uploadedUrl = urlMatch ? unescapeXml(urlMatch[1].trim()) : null;
+    console.log(`[WordPress] Uploaded featured image "${fileName}" -> attachment #${attachmentId}`);
+
+    // Populate attachment caption (credit) & alt text in WP Media Library if provided
+    if (meta.credit || meta.alt) {
+      try {
+        const attachmentUpdate = {};
+        if (meta.credit) {
+          attachmentUpdate.post_excerpt = meta.credit.startsWith('©') ? meta.credit : `© ${meta.credit}`;
+        }
+        if (meta.alt) {
+          attachmentUpdate.custom_fields = [
+            { key: '_wp_attachment_image_alt', value: meta.alt }
+          ];
+        }
+        await callXmlRpc('wp.editPost', [
+          1,
+          cfg.username,
+          cfg.password,
+          attachmentId,
+          attachmentUpdate
+        ], cfg);
+      } catch (metaErr) {
+        console.warn('[WordPress] Non-fatal attachment metadata warning:', metaErr.message);
+      }
+    }
+
+    return { attachmentId, url: uploadedUrl };
+  } catch (err) {
+    console.warn(`[WordPress Featured Image Upload Warning] (${trimmed}):`, err.message);
+    return null;
+  }
+}
+
+/**
+ * Convert inline RadarDesk/Quill image + italic caption paragraphs into native WordPress [caption] shortcodes
+ */
+export function transformBodyCaptionsForWordPress(html = '') {
+  if (!html || typeof html !== 'string') return html;
+
+  const cleanCaptionText = (rawInner) => {
+    // Strip HTML tags (like <em>, <i>, <span>) and normalize whitespace
+    const text = rawInner
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    // Convert RadarDesk " • Photo: Credit" or "Photo: Credit" to Travel Radar WP style "© Credit"
+    return text
+      .replace(/\s*[•·|]\s*Photo:\s*/i, ' © ')
+      .replace(/^Photo:\s*/i, '© ');
+  };
+
+  const buildWpCaption = (imgTag, captionRaw, alignHint = 'aligncenter') => {
+    const captionText = cleanCaptionText(captionRaw);
+    if (!captionText) return `<p>${imgTag}</p>`;
+
+    // Determine alignment from image style or hint
+    let align = alignHint;
+    if (/float:\s*left/i.test(imgTag)) align = 'alignleft';
+    else if (/float:\s*right/i.test(imgTag)) align = 'alignright';
+
+    // Extract numeric width if present, default to 1200 (required by WP [caption] shortcode)
+    const widthAttrMatch = imgTag.match(/\bwidth=["']?(\d+)["']?/i);
+    const width = widthAttrMatch ? widthAttrMatch[1] : '1200';
+
+    // Ensure img tag has width attribute and clean inline margins that conflict with WP caption box
+    let cleanImg = imgTag.replace(/\s*style=["'][^"']*["']/i, '');
+    if (!/\bwidth=/i.test(cleanImg)) {
+      cleanImg = cleanImg.replace(/\/?>$/, ` width="${width}" />`);
+    }
+
+    return `[caption id="" align="${align}" width="${width}"]${cleanImg} ${captionText}[/caption]`;
+  };
+
+  let transformed = html;
+
+  // 1. Convert <figure>...<img ...>...<figcaption>...</figcaption></figure> into WP [caption]
+  transformed = transformed.replace(
+    /<figure[^>]*>[\s\S]*?(<img\b[^>]*>)[\s\S]*?<figcaption[^>]*>([\s\S]*?)<\/figcaption>[\s\S]*?<\/figure>/gi,
+    (_, imgTag, capInner) => buildWpCaption(imgTag, capInner, 'aligncenter')
+  );
+
+  // 2. Convert <p><img ...></p> followed by a caption <p> (data-caption="true", italic style, <em>/<i>, or Photo: credit)
+  transformed = transformed.replace(
+    /<p[^>]*>\s*(?:<a\b[^>]*>)?\s*(<img\b[^>]*>)\s*(?:<\/a>)?\s*<\/p>\s*(?:<p[^>]*>\s*(?:<br\s*\/?>|&nbsp;)?\s*<\/p>\s*)?<p([^>]*)>([\s\S]*?)<\/p>/gi,
+    (fullMatch, imgTag, pAttrs, capInner) => {
+      const trimmedInner = capInner.trim();
+      const isTaggedCaption = /data-caption=["']true["']/i.test(pAttrs);
+      const isItalicStyle = /font-style:\s*italic/i.test(pAttrs);
+      const isEmOnly = /^<(?:em|i)\b[^>]*>[\s\S]*<\/(?:em|i)>$/i.test(trimmedInner);
+      const hasPhotoCredit = /(?:^|\s|•|·)Photo:\s*/i.test(trimmedInner.replace(/<[^>]+>/g, '')) ||
+                             /©/.test(trimmedInner);
+
+      if (!isTaggedCaption && !isItalicStyle && !isEmOnly && !hasPhotoCredit) {
+        return fullMatch;
+      }
+
+      let align = 'aligncenter';
+      if (/text-align:\s*left/i.test(pAttrs)) align = 'alignleft';
+      else if (/text-align:\s*right/i.test(pAttrs)) align = 'alignright';
+
+      return buildWpCaption(imgTag, trimmedInner, align);
+    }
+  );
+
+  return transformed;
 }
 
 /**
@@ -190,10 +478,12 @@ export async function syncArticleToWordPress(article, options = {}, configOverri
     categories = [],
     image_url,
     image_credit,
+    image_alt,
     seo_title,
     seo_description,
     seo_keywords,
     author_name,
+    author_email,
     wp_post_id
   } = article;
 
@@ -211,6 +501,25 @@ export async function syncArticleToWordPress(article, options = {}, configOverri
     categoryTerms.push('Aviation News');
   }
 
+  // 1. Resolve WordPress Author ID by RadarDesk email (fallback: display name)
+  const wpAuthorId = await findWordPressAuthorId(author_email, author_name, cfg);
+
+  // 2. Upload Featured Image to WordPress Media Library
+  let wpThumbnailId = null;
+  if (image_url) {
+    const uploadedMedia = await uploadImageToWordPress(image_url, {
+      slug: slug || title,
+      alt: image_alt || title,
+      credit: image_credit || '',
+    }, cfg);
+    if (uploadedMedia?.attachmentId) {
+      wpThumbnailId = uploadedMedia.attachmentId;
+    }
+  }
+
+  // 3. Transform inline image captions & credits into native WordPress [caption] shortcodes
+  const wpFormattedContent = transformBodyCaptionsForWordPress(content);
+
   // Format custom fields for Yoast SEO & RadarDesk Attribution
   const customFields = [
     { key: '_yoast_wpseo_title', value: seo_title || title },
@@ -223,6 +532,9 @@ export async function syncArticleToWordPress(article, options = {}, configOverri
   if (author_name) {
     customFields.push({ key: 'radardesk_author_name', value: author_name });
   }
+  if (author_email) {
+    customFields.push({ key: 'radardesk_author_email', value: author_email });
+  }
   if (image_credit) {
     customFields.push({ key: 'featured_image_credit', value: image_credit });
   }
@@ -233,14 +545,21 @@ export async function syncArticleToWordPress(article, options = {}, configOverri
     post_status: options.status || 'publish',
     post_title: title,
     post_name: slug || '',
-    post_content: content,
+    post_content: wpFormattedContent,
     post_excerpt: excerpt || '',
     terms_names: {
       category: categoryTerms,
-      post_tag: (seo_keywords ? seo_keywords.split(',').map(k => k.trim()) : ['Travel Radar'])
+      post_tag: (seo_keywords ? seo_keywords.split(',').map(k => k.trim()).filter(Boolean) : ['Travel Radar'])
     },
     custom_fields: customFields
   };
+
+  if (wpAuthorId) {
+    postContent.post_author = wpAuthorId;
+  }
+  if (wpThumbnailId) {
+    postContent.post_thumbnail = wpThumbnailId;
+  }
 
   try {
     let targetPostId = wp_post_id;
@@ -281,6 +600,8 @@ export async function syncArticleToWordPress(article, options = {}, configOverri
       success: true,
       wp_post_id: targetPostId,
       wp_post_url: livePostUrl,
+      wp_author_id: wpAuthorId,
+      wp_thumbnail_id: wpThumbnailId,
       title,
       synced_at: new Date().toISOString(),
     };
@@ -298,6 +619,9 @@ export async function syncArticleToWordPress(article, options = {}, configOverri
 export default {
   getWpConfig,
   verifyWordPress,
+  findWordPressAuthorId,
+  uploadImageToWordPress,
+  transformBodyCaptionsForWordPress,
   syncArticleToWordPress,
   DEFAULT_WP_CONFIG,
 };

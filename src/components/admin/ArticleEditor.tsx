@@ -716,7 +716,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
 
       let html = `<p><img src="${insertImageUrl.trim()}" alt="${insertImageCaption.trim() || 'Aviation image'}" style="width: 100%; border-radius: 12px; margin: 16px 0;" /></p>`;
       if (captionText) {
-        html += `<p style="text-align: center; font-size: 0.8rem; color: #64748b; font-style: italic; margin-top: -8px; margin-bottom: 20px;">${captionText}</p>`;
+        html += `<p data-caption="true" style="text-align: center; font-size: 0.8rem; color: #64748b; font-style: italic; margin-top: -8px; margin-bottom: 20px;">${captionText}</p>`;
       }
       html += `<p><br/></p>`;
 
@@ -815,6 +815,8 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
         seo_keywords: seoKeywords || null,
       };
 
+      let activeArticleId = article?.id;
+
       if (article?.id) {
         const { error } = await db.from("articles").update(articleData).eq("id", article.id);
         if (error) throw error;
@@ -826,8 +828,12 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
             : "Draft saved successfully!"
         );
       } else {
-        const { error } = await db.from("articles").insert(articleData);
+        const { data, error } = await db.from("articles").insert(articleData);
         if (error) throw error;
+        const inserted = Array.isArray(data) ? data[0] : data;
+        if (inserted?.id) {
+          activeArticleId = inserted.id;
+        }
         toast.success(
           targetStatus === 'published' 
             ? "Article published live!" 
@@ -837,10 +843,10 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
         );
       }
 
-      // Trigger SMTP Approval Email Notification
+      // Trigger SMTP Approval Email Notification & Live WordPress Sync
       if (isLive) {
         sendArticleStatusNotification({
-          articleId: article?.id,
+          articleId: activeArticleId || article?.id,
           status: 'published',
           articleTitle: title,
           articleSlug: slug,
@@ -849,16 +855,42 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
           editorName: user?.user_metadata?.full_name || user?.email || 'RadarDesk Editorial Desk'
         });
 
-        // Trigger / verify WordPress Live Sync
-        if (article?.id) {
-          try {
-            const wpRes = await db.wordpress.syncArticle(article.id);
-            if (wpRes.success) {
-              toast.success(`Published live on WordPress (#${wpRes.wp_post_id}) at travelradar.aero!`);
+        // Trigger WordPress Live XML-RPC Sync with full article payload
+        const selectedCat = categories.find((c: any) => c.id === finalCategory);
+        const catName = selectedCat?.name || "Aviation News";
+
+        const resolvedAuthorEmail =
+          article?.author_email ||
+          (article?.author_id?.includes('@') ? article.author_id : undefined) ||
+          (!article?.author_id || article?.author_id === user?.id ? user?.email : undefined);
+
+        try {
+          const wpRes = await db.wordpress.syncArticle({
+            ...articleData,
+            id: activeArticleId,
+            author_email: resolvedAuthorEmail,
+            category_name: catName,
+            status: 'publish',
+            wp_post_id: liveWpId || article?.wp_post_id
+          });
+
+          if (wpRes.success) {
+            toast.success(`Published live to WordPress (#${wpRes.wp_post_id}) at travelradar.aero!`);
+            if (wpRes.wp_post_url) setLiveWpUrl(wpRes.wp_post_url);
+            if (wpRes.wp_post_id) {
+              setLiveWpId(wpRes.wp_post_id);
+              if (activeArticleId) {
+                await db.from("articles").update({
+                  wp_post_id: wpRes.wp_post_id,
+                  wp_post_url: wpRes.wp_post_url
+                }).eq("id", activeArticleId);
+              }
             }
-          } catch {
-            // Background auto-sync on server handles fallback
+          } else {
+            toast.error(`WordPress sync notice: ${wpRes.error || "Check WordPress credentials"}`);
           }
+        } catch (wpErr: any) {
+          console.warn("WordPress sync error:", wpErr);
         }
       }
 
@@ -871,18 +903,51 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
   };
 
   const handleManualWpSync = async () => {
-    const targetId = article?.id;
-    if (!targetId) {
-      toast.error("Please save the article draft first before pushing to WordPress.");
-      return;
-    }
+    const finalCat = subcategoryId || parentCategoryId;
+    const selectedCat = categories.find((c: any) => c.id === finalCat);
+    const catName = selectedCat?.name || "Aviation News";
+    const targetId = article?.id || undefined;
+
     setSyncingWp(true);
     try {
-      const res = await db.wordpress.syncArticle(targetId);
+      const resolvedAuthorEmail =
+        article?.author_email ||
+        (article?.author_id?.includes('@') ? article.author_id : undefined) ||
+        (!article?.author_id || article?.author_id === user?.id ? user?.email : undefined);
+
+      const res = await db.wordpress.syncArticle({
+        id: targetId,
+        title,
+        slug,
+        excerpt: excerpt || null,
+        content: content || null,
+        image_url: imageUrl || null,
+        image_credit: imageCredit || null,
+        image_alt: imageAlt || null,
+        category_id: finalCat,
+        category_name: catName,
+        author_id: article?.author_id || user?.id,
+        author_name: article?.author_name || user?.user_metadata?.full_name || user?.email,
+        author_email: resolvedAuthorEmail,
+        seo_title: seoTitle || null,
+        seo_description: seoDescription || null,
+        seo_keywords: seoKeywords || null,
+        wp_post_id: liveWpId || article?.wp_post_id || undefined,
+        status: 'publish'
+      });
+
       if (res.success) {
         toast.success(`Synced to WordPress post #${res.wp_post_id} on travelradar.aero!`);
         if (res.wp_post_url) setLiveWpUrl(res.wp_post_url);
-        if (res.wp_post_id) setLiveWpId(res.wp_post_id);
+        if (res.wp_post_id) {
+          setLiveWpId(res.wp_post_id);
+          if (article?.id) {
+            await db.from("articles").update({
+              wp_post_id: res.wp_post_id,
+              wp_post_url: res.wp_post_url
+            }).eq("id", article.id);
+          }
+        }
       } else {
         toast.error(`WordPress sync failed: ${res.error || "Please check connection"}`);
       }

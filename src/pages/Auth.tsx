@@ -124,7 +124,8 @@ const Auth = () => {
       return;
     }
 
-    if (!cleanEmail.endsWith("@travelradar.aero")) {
+    const isAllowed = cleanEmail.endsWith("@travelradar.aero") || cleanEmail.endsWith("@radardesk.travelradar.aero") || cleanEmail === "hello@travelradar.aero" || cleanEmail === "admin@travelradar.aero" || cleanEmail === "radardesk@travelradar.aero";
+    if (!isAllowed) {
       setSsoError("Access restricted: Microsoft 365 SSO requires an authorized @travelradar.aero corporate account.");
       return;
     }

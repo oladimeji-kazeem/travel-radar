@@ -547,29 +547,100 @@ app.post('/api/wordpress/test', async (req, res) => {
   }
 });
 
-app.post('/api/wordpress/sync/:id', async (req, res) => {
+app.post(['/api/wordpress/sync', '/api/wordpress/sync/:id'], async (req, res) => {
   try {
-    const { id } = req.params;
-    const [rows] = await pool.query(`
-      SELECT a.*, c.name AS category_name 
-      FROM articles a 
-      LEFT JOIN categories c ON a.category_id = c.id 
-      WHERE a.id = ?
-    `, [id]);
+    const id = req.params.id || req.body?.id;
+    let article = req.body && req.body.title ? { ...req.body } : null;
 
-    if (rows.length === 0) {
-      return res.status(404).json({ success: false, error: 'Article not found' });
+    if (!article && id) {
+      try {
+        const [rows] = await pool.query(`
+          SELECT a.*, c.name AS category_name 
+          FROM articles a 
+          LEFT JOIN categories c ON a.category_id = c.id 
+          WHERE a.id = ?
+        `, [id]);
+        if (rows.length > 0) {
+          article = rows[0];
+        }
+      } catch (dbErr) {
+        console.warn('[WordPress Sync] DB query note:', dbErr.message);
+      }
     }
 
-    const article = rows[0];
-    const syncResult = await syncArticleToWordPress(article);
+    if (!article || !article.title) {
+      return res.status(400).json({ success: false, error: 'Article object with title is required for WordPress sync' });
+    }
 
-    if (syncResult.success) {
-      await pool.query('UPDATE articles SET wp_post_id = ?, wp_post_url = ? WHERE id = ?', [
-        syncResult.wp_post_id,
-        syncResult.wp_post_url,
-        id
-      ]);
+    // Resolve category name if missing
+    if (!article.category_name && article.category_id) {
+      try {
+        const [cats] = await pool.query('SELECT name FROM categories WHERE id = ?', [article.category_id]);
+        if (cats.length > 0) article.category_name = cats[0].name;
+      } catch (e) {}
+    }
+
+    // Resolve author email from profiles table if missing (for WordPress author attribution)
+    if (!article.author_email && (article.author_id || article.author_name)) {
+      if (typeof article.author_id === 'string' && article.author_id.includes('@')) {
+        article.author_email = article.author_id;
+      } else {
+        try {
+          const [prof] = await pool.query(
+            'SELECT email, display_name FROM profiles WHERE user_id = ? OR id = ? OR display_name = ? LIMIT 1',
+            [article.author_id || '', article.author_id || '', article.author_name || '']
+          );
+          if (prof.length > 0 && prof[0].email) {
+            article.author_email = prof[0].email;
+            if (!article.author_name && prof[0].display_name) {
+              article.author_name = prof[0].display_name;
+            }
+          }
+        } catch (e) {}
+      }
+    }
+
+    const syncResult = await syncArticleToWordPress(article, { status: article.status || 'publish' });
+
+    if (syncResult.success && id) {
+      try {
+        await pool.query(`
+          INSERT INTO articles 
+            (id, title, slug, excerpt, content, image_url, image_credit, image_alt, category_id, author_id, author_name, status, is_published, published_at, seo_title, seo_description, seo_keywords, wp_post_id, wp_post_url)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON DUPLICATE KEY UPDATE 
+            title = VALUES(title),
+            slug = VALUES(slug),
+            content = VALUES(content),
+            excerpt = VALUES(excerpt),
+            wp_post_id = VALUES(wp_post_id),
+            wp_post_url = VALUES(wp_post_url),
+            is_published = 1,
+            status = 'published'
+        `, [
+          id,
+          article.title || '',
+          article.slug || `article-${Date.now()}`,
+          article.excerpt || null,
+          article.content || '',
+          article.image_url || null,
+          article.image_credit || null,
+          article.image_alt || null,
+          article.category_id || null,
+          article.author_id || null,
+          article.author_name || 'Travel Radar Staff',
+          'published',
+          1,
+          article.published_at ? new Date(article.published_at) : new Date(),
+          article.seo_title || null,
+          article.seo_description || null,
+          article.seo_keywords || null,
+          syncResult.wp_post_id,
+          syncResult.wp_post_url
+        ]);
+      } catch (dbErr) {
+        console.warn('[WordPress Sync] DB update note:', dbErr.message);
+      }
     }
 
     res.json(syncResult);
@@ -718,6 +789,7 @@ app.post('/api/auth/sso/send-otp', async (req, res) => {
     const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
 
     ssoOtpStore.set(cleanEmail, { code, expiresAt, attempts: 0 });
+    console.log(`[SSO Security Code] Verification code for ${cleanEmail}: ${code}`);
 
     // Send code to user's Office 365 inbox
     const result = await sendSsoVerificationEmail({
@@ -1243,10 +1315,36 @@ app.put('/api/handbooks/:slug', async (req, res) => {
 });
 
 // ------------------------------------------------------------------------
+// Production Static Hosting & SPA Client Routing
+// ------------------------------------------------------------------------
+const distPath = path.resolve(__dirname, '../dist');
+
+// Enforce internal CMS security headers (prevent search engine crawling)
+app.use((req, res, next) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  next();
+});
+
+app.use(express.static(distPath));
+
+// Serve index.html for all non-API GET routes (React Router SPA, Express 5 compatible)
+app.use((req, res, next) => {
+  if (req.method !== 'GET' || req.path.startsWith('/api')) {
+    return next();
+  }
+  const indexPath = path.join(distPath, 'index.html');
+  res.sendFile(indexPath, (err) => {
+    if (err) {
+      res.status(404).send('RadarDesk build not found. Please build the client application using "npm run build".');
+    }
+  });
+});
+
+// ------------------------------------------------------------------------
 // Start Express Server
 // ------------------------------------------------------------------------
 app.listen(PORT, async () => {
-  console.log(`[API Server] RadarDesk MySQL Backend running on http://127.0.0.1:${PORT}`);
+  console.log(`[API Server] RadarDesk Fullstack Backend running on http://127.0.0.1:${PORT}`);
   console.log(`[API Server] Target MySQL Database: ${process.env.MYSQL_DATABASE || 'radardeskdb'} on ${process.env.MYSQL_HOST || '127.0.0.1'}:${process.env.MYSQL_PORT || '3306'}`);
   await testConnection();
 });

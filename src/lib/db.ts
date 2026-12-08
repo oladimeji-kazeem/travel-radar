@@ -824,6 +824,19 @@ class MockQueryBuilder {
       allData[this.tableName].push(...newItems);
       saveStoredData(allData);
 
+
+
+      // Asynchronously sync new articles to backend API if available
+      if (this.tableName === "articles") {
+        for (const item of newItems) {
+          fetch("/api/articles", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item)
+          }).catch(() => {});
+        }
+      }
+
       const result = {
         data: Array.isArray(this.mutationPayload) ? newItems : newItems[0],
         count: newItems.length,
@@ -846,6 +859,18 @@ class MockQueryBuilder {
       }
 
       saveStoredData(allData);
+
+      if (this.tableName === "articles") {
+        for (const item of updatedRows) {
+          if (item?.id) {
+            fetch(`/api/articles/${item.id}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(item)
+            }).catch(() => {});
+          }
+        }
+      }
 
       const result = {
         data: updatedRows,
@@ -872,6 +897,8 @@ class MockQueryBuilder {
 
       allData[this.tableName] = remaining;
       saveStoredData(allData);
+
+
 
       const result = {
         data: deleted,
@@ -913,6 +940,8 @@ class MockQueryBuilder {
       }
 
       saveStoredData(allData);
+
+
 
       const result = {
         data: Array.isArray(this.mutationPayload) ? upserted : (upserted[0] || null),
@@ -1085,6 +1114,8 @@ export const db = {
       }
 
       saveStoredData(allData);
+
+
       setStoredSession(session);
       notifyAuthChange("SIGNED_IN", session);
 
@@ -1133,6 +1164,8 @@ export const db = {
       });
 
       saveStoredData(allData);
+
+
       setStoredSession(session);
       notifyAuthChange("SIGNED_IN", session);
 
@@ -1165,7 +1198,8 @@ export const db = {
 
     sendSsoOtp: async (email: string) => {
       const cleanEmail = email.trim().toLowerCase();
-      if (!cleanEmail.endsWith("@travelradar.aero") && cleanEmail !== "hello@travelradar.aero" && cleanEmail !== "admin@travelradar.aero") {
+      const isAllowed = cleanEmail.endsWith("@travelradar.aero") || cleanEmail.endsWith("@radardesk.travelradar.aero") || cleanEmail === "hello@travelradar.aero" || cleanEmail === "admin@travelradar.aero" || cleanEmail === "radardesk@travelradar.aero";
+      if (!isAllowed) {
         return { success: false, error: "Access restricted: Microsoft 365 SSO requires an authorized @travelradar.aero corporate account." };
       }
 
@@ -1275,6 +1309,8 @@ export const db = {
       }
 
       saveStoredData(allData);
+
+
       setStoredSession(session);
       notifyAuthChange("SIGNED_IN", session);
 
@@ -1305,6 +1341,8 @@ export const db = {
           { id: generateId("ur"), user_id: verifiedUser.id, role: role || "author" }
         );
         saveStoredData(allData);
+
+
         setStoredSession(session);
         notifyAuthChange("SIGNED_IN", session);
 
@@ -1403,23 +1441,33 @@ export const db = {
       return { success: false, connected: false, error: "Cannot reach backend service" };
     },
 
-    syncArticle: async (articleId: string) => {
-      const endpoints = [`/api/wordpress/sync/${articleId}`, `http://127.0.0.1:3001/api/wordpress/sync/${articleId}`, `http://localhost:3001/api/wordpress/sync/${articleId}`];
+    syncArticle: async (articleOrId: any) => {
+      const isObj = typeof articleOrId === "object" && articleOrId !== null;
+      const targetId = isObj ? articleOrId.id : articleOrId;
+      const payload = isObj ? articleOrId : { id: targetId };
+
+      const endpoints = [
+        targetId ? `/api/wordpress/sync/${targetId}` : `/api/wordpress/sync`,
+        targetId ? `http://127.0.0.1:3001/api/wordpress/sync/${targetId}` : `http://127.0.0.1:3001/api/wordpress/sync`,
+        targetId ? `http://localhost:3001/api/wordpress/sync/${targetId}` : `http://localhost:3001/api/wordpress/sync`
+      ];
+
       for (const url of endpoints) {
         try {
           const res = await fetch(url, {
             method: "POST",
-            headers: { "Content-Type": "application/json" }
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
           });
           const contentType = res.headers.get("content-type") || "";
-          if (res.ok && contentType.includes("application/json")) {
+          if (contentType.includes("application/json")) {
             return await res.json();
           }
         } catch {
           // continue fallback
         }
       }
-      return { success: false, error: "Cannot reach backend service" };
+      return { success: false, error: "Cannot reach backend service (ensure server is running on port 3001)" };
     }
   },
 
@@ -1492,6 +1540,8 @@ export const db = {
           created_at: new Date().toISOString()
         });
         saveStoredData(allData);
+
+
       }
       return { data: true, error: null };
     }
@@ -1518,6 +1568,8 @@ export const db = {
             }
           }
           saveStoredData(allData);
+
+
         }
       }
       return { data: true, error: null };
@@ -1541,6 +1593,8 @@ export const db = {
       }
       if (reclaimed > 0) {
         saveStoredData(allData);
+
+
       }
       return { data: reclaimed, error: null };
     }
@@ -1575,6 +1629,8 @@ export const db = {
         }
       }
       saveStoredData(allData);
+
+
       return { data: true, error: null };
     }
 
@@ -1642,6 +1698,8 @@ export const db = {
       };
       allData.analytics_technical_audits.push(updatedAudit);
       saveStoredData(allData);
+
+
       return { data: updatedAudit, error: null };
     }
 
@@ -1706,6 +1764,8 @@ export const db = {
         });
       }
       saveStoredData(allData);
+
+
       return { data: { success: true, synced_at: now }, error: null };
     }
 
