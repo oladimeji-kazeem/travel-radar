@@ -150,74 +150,132 @@ function unescapeXml(str = '') {
     .replace(/&amp;/g, '&');
 }
 
-// In-memory cache of WordPress authors (5-minute TTL)
+// In-memory cache of WordPress users (15-minute TTL)
 let wpUsersCache = { fetchedAt: 0, users: [] };
 
 /**
- * Fetch WordPress author users via wp.getUsers and match by email (primary) or display_name (fallback)
+ * Fetch ALL WordPress users (paginating wp.getUsers + merging wp.getAuthors for admin accounts)
+ * and match by email (primary), display_name/username (secondary), or email local-part (fallback).
  */
 export async function findWordPressAuthorId(authorEmail, authorName, configOverride = null) {
-  const emailNorm = (authorEmail || '').trim().toLowerCase();
-  const nameNorm = (authorName || '').trim().toLowerCase();
+  const rawEmail = (authorEmail || '').trim();
+  const rawName = (authorName || '').trim();
+  const emailNorm = (rawEmail || (rawName.includes('@') ? rawName : '')).toLowerCase();
+  const nameNorm = rawName.toLowerCase();
   if (!emailNorm && !nameNorm) return null;
 
   const cfg = configOverride || await getWpConfig();
 
   try {
     const now = Date.now();
-    if (now - wpUsersCache.fetchedAt > 5 * 60 * 1000 || wpUsersCache.users.length === 0) {
-      const xml = await callXmlRpc('wp.getUsers', [
-        1,
-        cfg.username,
-        cfg.password,
-        { who: 'authors', number: 500 },
-        ['user_id', 'username', 'email', 'display_name']
-      ], cfg);
+    if (now - wpUsersCache.fetchedAt > 15 * 60 * 1000 || wpUsersCache.users.length === 0) {
+      const userMap = new Map();
 
-      const users = [];
-      const structRegex = /<struct>([\s\S]*?)<\/struct>/g;
-      let m;
-      while ((m = structRegex.exec(xml)) !== null) {
-        const block = m[1];
-        const getField = (field) => {
-          const fm = block.match(new RegExp(`<name>${field}<\\/name>\\s*<value>\\s*<(?:string|int)>(.*?)<\\/(?:string|int)>\\s*<\\/value>`, 's'));
-          return fm ? unescapeXml(fm[1].trim()) : '';
-        };
-        const uid = parseInt(getField('user_id'), 10);
-        if (!Number.isNaN(uid)) {
-          users.push({
-            user_id: uid,
-            username: getField('username'),
-            email: getField('email').toLowerCase(),
-            display_name: getField('display_name').toLowerCase(),
-          });
+      const parseStructs = (xml) => {
+        const list = [];
+        const structRegex = /<struct>([\s\S]*?)<\/struct>/g;
+        let m;
+        while ((m = structRegex.exec(xml)) !== null) {
+          const block = m[1];
+          const getField = (field) => {
+            const fm = block.match(new RegExp(`<name>${field}<\\/name>\\s*<value>\\s*<(?:string|int)>(.*?)<\\/(?:string|int)>\\s*<\\/value>`, 's'));
+            return fm ? unescapeXml(fm[1].trim()) : '';
+          };
+          const uid = parseInt(getField('user_id'), 10);
+          if (!Number.isNaN(uid)) {
+            list.push({
+              user_id: uid,
+              username: (getField('username') || getField('user_login')).toLowerCase(),
+              email: getField('email').toLowerCase(),
+              display_name: getField('display_name').toLowerCase(),
+            });
+          }
         }
+        return list;
+      };
+
+      // 1. Paginate ALL users via wp.getUsers (without who:'authors' which misses contributors/custom roles)
+      const pageSize = 500;
+      for (let offset = 0; offset < 5000; offset += pageSize) {
+        const xml = await callXmlRpc('wp.getUsers', [
+          1,
+          cfg.username,
+          cfg.password,
+          { number: pageSize, offset },
+          ['user_id', 'username', 'email', 'display_name']
+        ], cfg);
+        const pageUsers = parseStructs(xml);
+        if (pageUsers.length === 0) break;
+        for (const u of pageUsers) {
+          userMap.set(u.user_id, u);
+        }
+        // Stop once a page returns significantly fewer than pageSize (note: WP may hide a few admin rows per page)
+        if (pageUsers.length < pageSize - 25) break;
       }
+
+      // 2. Also merge wp.getAuthors() so administrator accounts hidden from editor-level wp.getUsers are still resolvable
+      try {
+        const authorsXml = await callXmlRpc('wp.getAuthors', [
+          1,
+          cfg.username,
+          cfg.password
+        ], cfg);
+        const authors = parseStructs(authorsXml);
+        for (const a of authors) {
+          if (!userMap.has(a.user_id)) {
+            userMap.set(a.user_id, a);
+          } else {
+            const existing = userMap.get(a.user_id);
+            if (!existing.display_name && a.display_name) existing.display_name = a.display_name;
+            if (!existing.username && a.username) existing.username = a.username;
+          }
+        }
+      } catch (authErr) {
+        console.warn('[WordPress] wp.getAuthors merge warning:', authErr.message);
+      }
+
+      const users = Array.from(userMap.values());
       wpUsersCache = { fetchedAt: now, users };
-      console.log(`[WordPress] Cached ${users.length} WordPress author accounts.`);
+      console.log(`[WordPress] Cached ${users.length} total WordPress user accounts for author attribution.`);
     }
 
     // 1. Exact email match (highest priority)
     if (emailNorm) {
-      const byEmail = wpUsersCache.users.find(u => u.email === emailNorm);
+      const byEmail = wpUsersCache.users.find(u => u.email && u.email === emailNorm);
       if (byEmail) {
-        console.log(`[WordPress] Matched author email "${emailNorm}" -> WP user_id #${byEmail.user_id}`);
+        console.log(`[WordPress] Matched author email "${emailNorm}" -> WP user_id #${byEmail.user_id} (${byEmail.display_name})`);
         return byEmail.user_id;
       }
     }
 
-    // 2. Fallback: display_name or username match
+    // 2. Exact display_name or username match
     if (nameNorm) {
       const byName = wpUsersCache.users.find(
-        u => u.display_name === nameNorm || u.username.toLowerCase() === nameNorm
+        u => (u.display_name && u.display_name === nameNorm) || (u.username && u.username === nameNorm)
       );
       if (byName) {
-        console.log(`[WordPress] Matched author name "${authorName}" -> WP user_id #${byName.user_id}`);
+        console.log(`[WordPress] Matched author name "${rawName}" -> WP user_id #${byName.user_id}`);
         return byName.user_id;
       }
     }
 
-    console.warn(`[WordPress] No WP author match for email="${authorEmail || ''}", name="${authorName || ''}"`);
+    // 3. Fallback: match email local-part (e.g. "john.doe@travelradar.aero" -> "john.doe" or "john doe")
+    if (emailNorm && emailNorm.includes('@')) {
+      const localPart = emailNorm.split('@')[0];
+      const localSpaced = localPart.replace(/[._-]+/g, ' ').trim();
+      const byLocal = wpUsersCache.users.find(
+        u => u.username === localPart ||
+             u.username === localSpaced ||
+             u.display_name === localSpaced ||
+             u.display_name === localPart
+      );
+      if (byLocal) {
+        console.log(`[WordPress] Matched author email prefix "${localPart}" -> WP user_id #${byLocal.user_id} (${byLocal.display_name})`);
+        return byLocal.user_id;
+      }
+    }
+
+    console.warn(`[WordPress] No WP author match for email="${authorEmail || ''}", name="${authorName || ''}" (searched ${wpUsersCache.users.length} WP accounts)`);
     return null;
   } catch (err) {
     console.warn('[WordPress Author Lookup Warning]', err.message);

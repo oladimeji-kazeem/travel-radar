@@ -862,6 +862,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
         const resolvedAuthorEmail =
           article?.author_email ||
           (article?.author_id?.includes('@') ? article.author_id : undefined) ||
+          (article?.author_name?.includes('@') ? article.author_name : undefined) ||
           (!article?.author_id || article?.author_id === user?.id ? user?.email : undefined);
 
         try {
@@ -913,6 +914,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
       const resolvedAuthorEmail =
         article?.author_email ||
         (article?.author_id?.includes('@') ? article.author_id : undefined) ||
+        (article?.author_name?.includes('@') ? article.author_name : undefined) ||
         (!article?.author_id || article?.author_id === user?.id ? user?.email : undefined);
 
       const res = await db.wordpress.syncArticle({
