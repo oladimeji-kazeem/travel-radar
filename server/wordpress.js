@@ -578,11 +578,26 @@ export async function syncArticleToWordPress(article, options = {}, configOverri
   // 3. Transform inline image captions & credits into native WordPress [caption] shortcodes
   const wpFormattedContent = transformBodyCaptionsForWordPress(content);
 
+  // 4. Parse up to 4 SEO keyphrases: #1 -> Yoast Focus Keyphrase, #2-#4 -> Yoast Related Keyphrases
+  const keyphrases = (Array.isArray(seo_keywords)
+    ? seo_keywords
+    : String(seo_keywords || '').split(','))
+    .map(k => String(k).trim())
+    .filter(Boolean)
+    .slice(0, 4);
+
+  const primaryFocusKeyphrase = keyphrases[0] || '';
+  const relatedKeyphrases = keyphrases.slice(1, 4);
+  const yoastRelatedJson = relatedKeyphrases.length > 0
+    ? JSON.stringify(relatedKeyphrases.map(keyword => ({ keyword, score: 0 })))
+    : '';
+
   // Format custom fields for Yoast SEO & RadarDesk Attribution
   const customFields = [
     { key: '_yoast_wpseo_title', value: seo_title || title },
     { key: '_yoast_wpseo_metadesc', value: seo_description || excerpt || title },
-    { key: '_yoast_wpseo_focuskw', value: seo_keywords || '' },
+    { key: '_yoast_wpseo_focuskw', value: primaryFocusKeyphrase },
+    { key: '_yoast_wpseo_focuskeywords', value: yoastRelatedJson },
     { key: 'radardesk_article_id', value: String(id || '') },
     { key: 'radardesk_synced_at', value: new Date().toISOString() },
   ];
@@ -607,7 +622,7 @@ export async function syncArticleToWordPress(article, options = {}, configOverri
     post_excerpt: excerpt || '',
     terms_names: {
       category: categoryTerms,
-      post_tag: (seo_keywords ? seo_keywords.split(',').map(k => k.trim()).filter(Boolean) : ['Travel Radar'])
+      post_tag: keyphrases.length > 0 ? keyphrases : ['Travel Radar']
     },
     custom_fields: customFields
   };
@@ -623,6 +638,31 @@ export async function syncArticleToWordPress(article, options = {}, configOverri
     let targetPostId = wp_post_id;
 
     if (targetPostId) {
+      // Attach existing meta IDs so wp.editPost updates Yoast fields in-place instead of duplicating them
+      try {
+        const existingPostXml = await callXmlRpc('wp.getPost', [
+          1,
+          cfg.username,
+          cfg.password,
+          parseInt(targetPostId),
+          ['custom_fields']
+        ], cfg);
+        const existingMetaIds = new Map();
+        const cfRegex = /<struct>[\s\S]*?<name>id<\/name>\s*<value>\s*<(?:string|int)>(\d+)<\/(?:string|int)>\s*<\/value>[\s\S]*?<name>key<\/name>\s*<value>\s*<string>(.*?)<\/string>\s*<\/value>[\s\S]*?<\/struct>/g;
+        let cm;
+        while ((cm = cfRegex.exec(existingPostXml)) !== null) {
+          const metaKey = unescapeXml(cm[2].trim());
+          if (!existingMetaIds.has(metaKey)) {
+            existingMetaIds.set(metaKey, cm[1]);
+          }
+        }
+        postContent.custom_fields = customFields.map(cf =>
+          existingMetaIds.has(cf.key) ? { id: existingMetaIds.get(cf.key), ...cf } : cf
+        );
+      } catch (metaLookupErr) {
+        console.warn('[WordPress] Existing meta lookup note:', metaLookupErr.message);
+      }
+
       // Update existing WordPress post
       await callXmlRpc('wp.editPost', [
         1, // blog_id

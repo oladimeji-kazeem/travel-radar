@@ -70,10 +70,29 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
   const [parentCategoryId, setParentCategoryId] = useState("");
   const [subcategoryId, setSubcategoryId] = useState("");
 
-  // SEO
+  // SEO (4 dedicated Yoast keyphrase boxes: #1 Focus Keyphrase, #2-#4 Related Keyphrases)
   const [seoTitle, setSeoTitle] = useState(article?.seo_title || "");
   const [seoDescription, setSeoDescription] = useState(article?.seo_description || "");
-  const [seoKeywords, setSeoKeywords] = useState(article?.seo_keywords || "");
+  const [seoKeyphrases, setSeoKeyphrases] = useState<string[]>(() => {
+    const initial = (article?.seo_keywords || "")
+      .split(",")
+      .map((k: string) => k.trim())
+      .filter(Boolean)
+      .slice(0, 4);
+    return [initial[0] || "", initial[1] || "", initial[2] || "", initial[3] || ""];
+  });
+  const seoKeywords = seoKeyphrases
+    .map((k) => k.replace(/,/g, "").trim())
+    .filter(Boolean)
+    .join(", ");
+  const handleKeyphraseChange = (index: number, value: string) => {
+    const cleaned = value.replace(/,/g, "");
+    setSeoKeyphrases((prev) => {
+      const next = [...prev];
+      next[index] = cleaned;
+      return next;
+    });
+  };
 
   // Editor UI states
   const [viewMode, setViewMode] = useState<ViewMode>("edit");
@@ -1751,26 +1770,49 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                       <Sparkles className="w-4 h-4 text-[#20a6eb]" />
                       Search Engine Optimization (SEO)
                     </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                      <div>
-                        <label className="text-xs text-muted-foreground font-semibold mb-1 block">Meta Title</label>
-                        <input
-                          type="text"
-                          value={seoTitle}
-                          onChange={(e) => setSeoTitle(e.target.value)}
-                          placeholder="Custom headline for Google..."
-                          className="w-full px-3.5 py-2 bg-muted/40 border border-border rounded-xl text-xs outline-none focus:ring-2 focus:ring-[#20a6eb]/30 text-foreground"
-                        />
+                    <div className="mb-4">
+                      <label className="text-xs text-muted-foreground font-semibold mb-1 block">Meta Title</label>
+                      <input
+                        type="text"
+                        value={seoTitle}
+                        onChange={(e) => setSeoTitle(e.target.value)}
+                        placeholder="Custom headline for Google..."
+                        className="w-full px-3.5 py-2 bg-muted/40 border border-border rounded-xl text-xs outline-none focus:ring-2 focus:ring-[#20a6eb]/30 text-foreground"
+                      />
+                    </div>
+                    <div className="mb-4">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <label className="text-xs text-muted-foreground font-semibold block">
+                          Yoast SEO Keyphrases (1 Focus + up to 3 Related, max 4 — one phrase per box)
+                        </label>
+                        <span className="text-[10px] text-muted-foreground">Commas disabled</span>
                       </div>
-                      <div>
-                        <label className="text-xs text-muted-foreground font-semibold mb-1 block">Keywords (comma-separated)</label>
-                        <input
-                          type="text"
-                          value={seoKeywords}
-                          onChange={(e) => setSeoKeywords(e.target.value)}
-                          placeholder="aviation, boeing, airline fleet, lhr..."
-                          className="w-full px-3.5 py-2 bg-muted/40 border border-border rounded-xl text-xs outline-none focus:ring-2 focus:ring-[#20a6eb]/30 text-foreground"
-                        />
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {seoKeyphrases.map((kp, idx) => (
+                          <div key={idx}>
+                            <label className="text-[11px] font-medium text-muted-foreground mb-1 flex items-center gap-1.5">
+                              <span>{idx === 0 ? "Focus Keyphrase (Primary)" : `Related Keyphrase ${idx}`}</span>
+                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-semibold ${idx === 0 ? "bg-[#20a6eb]/15 text-[#20a6eb]" : "bg-muted text-muted-foreground"}`}>
+                                {idx === 0 ? "Yoast Focus" : "Yoast Related"}
+                              </span>
+                            </label>
+                            <input
+                              type="text"
+                              value={kp}
+                              onChange={(e) => handleKeyphraseChange(idx, e.target.value)}
+                              placeholder={
+                                idx === 0
+                                  ? "e.g. Delta Air Lines route cuts"
+                                  : idx === 1
+                                  ? "e.g. Delta"
+                                  : idx === 2
+                                  ? "e.g. Delta Air Lines"
+                                  : "e.g. Winter flight schedule"
+                              }
+                              className="w-full px-3.5 py-2 bg-muted/40 border border-border rounded-xl text-xs outline-none focus:ring-2 focus:ring-[#20a6eb]/30 text-foreground"
+                            />
+                          </div>
+                        ))}
                       </div>
                     </div>
                     <div>
