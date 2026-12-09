@@ -515,11 +515,10 @@ ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `description`=VALUES(`description
 -- Insert Roles
 INSERT INTO `roles` (`id`, `name`, `description`) VALUES
   ('r-admin', 'admin', 'Full administrator privileges and platform access'),
-  ('r-cm', 'content_manager', 'Manages topics, reviews, and publishes content'),
-  ('r-re', 'regional_editor', 'Reviews regional content submissions and editor desk'),
-  ('r-author', 'author', 'Claims topics, drafts stories, and submits for review'),
-  ('r-hr', 'hr', 'Manages job openings and candidate applications')
-ON DUPLICATE KEY UPDATE `description`=VALUES(`description`);
+  ('r-cm', 'editorial_ops', 'Manages topics, reviews, and publishes content'),
+  ('r-re', 'duty_editor', 'Reviews content submissions and manages the editorial desk'),
+  ('r-author', 'reporter', 'Claims topics, drafts stories, and submits for review')
+ON DUPLICATE KEY UPDATE `name`=VALUES(`name`), `description`=VALUES(`description`);
 
 -- Insert Permissions
 INSERT INTO `permissions` (`id`, `resource`, `action`, `name`, `description`) VALUES
@@ -530,8 +529,7 @@ INSERT INTO `permissions` (`id`, `resource`, `action`, `name`, `description`) VA
   ('p-top-manage', 'topics', 'manage', 'topics:manage', 'Create and assign topic pool assignments'),
   ('p-usr-manage', 'users', 'manage', 'users:manage', 'Manage staff accounts and role assignments'),
   ('p-role-manage', 'roles', 'manage', 'roles:manage', 'Modify role permissions and matrices'),
-  ('p-anl-view', 'analytics', 'view', 'analytics:view', 'View traffic and readership telemetry'),
-  ('p-hr-manage', 'hr', 'manage', 'hr:manage', 'Manage careers, job postings, and applicants')
+  ('p-anl-view', 'analytics', 'view', 'analytics:view', 'View traffic and readership telemetry')
 ON DUPLICATE KEY UPDATE `description`=VALUES(`description`);
 
 -- Insert Role Permissions
@@ -544,7 +542,6 @@ INSERT INTO `role_permissions` (`id`, `role_id`, `permission_id`) VALUES
   ('rp-6', 'r-admin', 'p-usr-manage'),
   ('rp-7', 'r-admin', 'p-role-manage'),
   ('rp-8', 'r-admin', 'p-anl-view'),
-  ('rp-9', 'r-admin', 'p-hr-manage'),
   ('rp-10', 'r-cm', 'p-art-create'),
   ('rp-11', 'r-cm', 'p-art-edit'),
   ('rp-12', 'r-cm', 'p-art-publish'),
@@ -555,8 +552,7 @@ INSERT INTO `role_permissions` (`id`, `role_id`, `permission_id`) VALUES
   ('rp-17', 'r-re', 'p-art-publish'),
   ('rp-18', 'r-re', 'p-anl-view'),
   ('rp-19', 'r-author', 'p-art-create'),
-  ('rp-20', 'r-author', 'p-art-edit'),
-  ('rp-21', 'r-hr', 'p-hr-manage')
+  ('rp-20', 'r-author', 'p-art-edit')
 ON DUPLICATE KEY UPDATE `permission_id`=VALUES(`permission_id`);
 
 -- Insert Default Admin Profile & Roles
@@ -574,21 +570,20 @@ ON DUPLICATE KEY UPDATE `display_name`=VALUES(`display_name`), `email`=VALUES(`e
 
 INSERT INTO `user_roles` (`id`, `user_id`, `role`) VALUES
   ('ur-1', 'admin-user-id', 'admin'),
-  ('ur-2', 'usr-sarah', 'content_manager'),
-  ('ur-3', 'usr-james', 'regional_editor'),
-  ('ur-4', 'usr-david', 'author'),
-  ('ur-5', 'usr-emma', 'author'),
-  ('ur-6', 'usr-laura', 'author'),
-  ('ur-7', 'usr-tom', 'author'),
-  ('ur-8', 'usr-yuki', 'author'),
-  ('ur-9', 'usr-rachel', 'hr')
+  ('ur-2', 'usr-sarah', 'editorial_ops'),
+  ('ur-3', 'usr-james', 'duty_editor'),
+  ('ur-4', 'usr-david', 'reporter'),
+  ('ur-5', 'usr-emma', 'reporter'),
+  ('ur-6', 'usr-laura', 'reporter'),
+  ('ur-7', 'usr-tom', 'reporter'),
+  ('ur-8', 'usr-yuki', 'reporter')
 ON DUPLICATE KEY UPDATE `role`=VALUES(`role`);
 
 -- Insert Access Requests
 INSERT INTO `role_requests` (`id`, `user_id`, `role`, `reason`, `status`) VALUES
-  ('req-1', 'usr-alex', 'author', 'Experienced aviation journalist covering commercial airline fleets and route expansion for 6 years.', 'pending'),
-  ('req-2', 'usr-marcus', 'regional_editor', 'Former flight dispatcher & aviation analyst looking to manage the North America editorial desk.', 'pending'),
-  ('req-3', 'usr-elena', 'author', 'Aerospace engineer with focus on SAF (Sustainable Aviation Fuel) and propulsion technology.', 'pending')
+  ('req-1', 'usr-alex', 'reporter', 'Experienced aviation journalist covering commercial airline fleets and route expansion for 6 years.', 'pending'),
+  ('req-2', 'usr-marcus', 'duty_editor', 'Former flight dispatcher & aviation analyst looking to manage the North America editorial desk.', 'pending'),
+  ('req-3', 'usr-elena', 'reporter', 'Aerospace engineer with focus on SAF (Sustainable Aviation Fuel) and propulsion technology.', 'pending')
 ON DUPLICATE KEY UPDATE `reason`=VALUES(`reason`), `status`=VALUES(`status`);
 
 -- Insert Editorial Handbooks & AP Style Guides

@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -9,6 +10,48 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 const cleanPass = (process.env.SMTP_PASS || 'L#109420826126uh').replace(/^["']|["']$/g, '');
+
+const LOGO_CID = 'radardesk-logo@travelradar.aero';
+
+/**
+ * Resolve local logo.png for inline CID embedding (renders reliably in Outlook/O365 without image blocking)
+ */
+function getLogoAttachments() {
+  const candidates = [
+    path.resolve(__dirname, '../dist/logo.png'),
+    path.resolve(__dirname, '../public/logo.png'),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      return [{
+        filename: 'travel-radar-logo.png',
+        path: p,
+        cid: LOGO_CID,
+      }];
+    }
+  }
+  return [];
+}
+
+/**
+ * Outlook/Office 365–safe email header with embedded logo and solid bgcolor fallback
+ */
+function buildEmailHeader({ title, subtitle, bgColor = '#0284c7', gradient = 'linear-gradient(135deg, #0284c7, #20a6eb)', hasLocalLogo = true }) {
+  const logoSrc = hasLocalLogo ? `cid:${LOGO_CID}` : 'https://radardesk.travelradar.aero/logo.png';
+  return `
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${bgColor}" style="background-color: ${bgColor}; background: ${gradient}; width: 100%;">
+      <tr>
+        <td align="center" style="padding: 28px 24px; text-align: center; color: #ffffff;">
+          <div style="display: inline-block; background-color: #ffffff; padding: 8px 16px; border-radius: 10px; margin-bottom: 14px;">
+            <img src="${logoSrc}" alt="Travel Radar — RadarDesk" height="36" style="display: block; height: 36px; width: auto; max-width: 220px; border: 0; outline: none; text-decoration: none;" />
+          </div>
+          <h1 style="margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.4px; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">${title}</h1>
+          <p style="margin: 6px 0 0 0; font-size: 13px; color: #e0f2fe; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">${subtitle}</p>
+        </td>
+      </tr>
+    </table>
+  `;
+}
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || 'smtp.office365.com',
@@ -56,6 +99,15 @@ export const sendApprovalEmail = async ({
     ? `https://travelradar.aero/${articleSlug}` 
     : `https://travelradar.aero`;
 
+  const attachments = getLogoAttachments();
+  const headerHtml = buildEmailHeader({
+    title: 'RadarDesk Editorial',
+    subtitle: 'Article Publication Notification',
+    bgColor: '#0284c7',
+    gradient: 'linear-gradient(135deg, #0284c7, #20a6eb)',
+    hasLocalLogo: attachments.length > 0,
+  });
+
   const html = `
     <!DOCTYPE html>
     <html>
@@ -64,9 +116,6 @@ export const sendApprovalEmail = async ({
       <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b; }
         .card { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
-        .header { background: linear-gradient(135deg, #0284c7, #20a6eb); padding: 32px 24px; text-align: center; color: #ffffff; }
-        .header h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
-        .header p { margin: 6px 0 0 0; font-size: 14px; opacity: 0.9; }
         .content { padding: 32px 28px; line-height: 1.6; }
         .article-box { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 12px; padding: 20px; margin: 24px 0; }
         .article-title { font-size: 18px; font-weight: 700; color: #0369a1; margin-bottom: 8px; }
@@ -77,10 +126,7 @@ export const sendApprovalEmail = async ({
     </head>
     <body>
       <div class="card">
-        <div class="header">
-          <h1>RadarDesk Editorial</h1>
-          <p>Article Publication Notification</p>
-        </div>
+        ${headerHtml}
         <div class="content">
           <p>Hello <strong>${authorName}</strong>,</p>
           <p>Great news! Your article has been reviewed, approved, and officially <strong>published live</strong> on Travel Radar.</p>
@@ -118,6 +164,7 @@ export const sendApprovalEmail = async ({
       to,
       subject: `Approved & Published: "${articleTitle}" - RadarDesk Editorial`,
       html,
+      attachments,
     });
     console.log(`[SMTP] Approval email sent to ${to}: ${info.messageId}`);
     return { success: true, messageId: info.messageId };
@@ -144,6 +191,15 @@ export const sendRejectionEmail = async ({
 
   const cmsUrl = 'https://radardesk.travelradar.aero/cms';
 
+  const attachments = getLogoAttachments();
+  const headerHtml = buildEmailHeader({
+    title: 'RadarDesk Editorial',
+    subtitle: 'Editorial Revision Requested',
+    bgColor: '#dc2626',
+    gradient: 'linear-gradient(135deg, #dc2626, #f97316)',
+    hasLocalLogo: attachments.length > 0,
+  });
+
   const html = `
     <!DOCTYPE html>
     <html>
@@ -152,9 +208,6 @@ export const sendRejectionEmail = async ({
       <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b; }
         .card { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
-        .header { background: linear-gradient(135deg, #dc2626, #f97316); padding: 32px 24px; text-align: center; color: #ffffff; }
-        .header h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
-        .header p { margin: 6px 0 0 0; font-size: 14px; opacity: 0.9; }
         .content { padding: 32px 28px; line-height: 1.6; }
         .feedback-box { background: #fff1f2; border: 1px solid #fecdd3; border-radius: 12px; padding: 20px; margin: 24px 0; }
         .article-title { font-size: 17px; font-weight: 700; color: #9f1239; margin-bottom: 8px; }
@@ -166,10 +219,7 @@ export const sendRejectionEmail = async ({
     </head>
     <body>
       <div class="card">
-        <div class="header">
-          <h1>RadarDesk Editorial</h1>
-          <p>Editorial Revision Requested</p>
-        </div>
+        ${headerHtml}
         <div class="content">
           <p>Hello <strong>${authorName}</strong>,</p>
           <p>Your draft has been reviewed by the editorial desk and returned for revisions before it can be published.</p>
@@ -212,6 +262,7 @@ export const sendRejectionEmail = async ({
       to,
       subject: `Revision Requested: "${articleTitle}" - RadarDesk Editorial`,
       html,
+      attachments,
     });
     console.log(`[SMTP] Rejection email sent to ${to}: ${info.messageId}`);
     return { success: true, messageId: info.messageId };
@@ -233,6 +284,15 @@ export const sendSsoVerificationEmail = async ({
     return { success: false, error: 'Recipient email and verification code are required' };
   }
 
+  const attachments = getLogoAttachments();
+  const headerHtml = buildEmailHeader({
+    title: 'Microsoft 365 Verification Code',
+    subtitle: 'RadarDesk Security & Identity Verification',
+    bgColor: '#0078d4',
+    gradient: 'linear-gradient(135deg, #0078d4, #20a6eb)',
+    hasLocalLogo: attachments.length > 0,
+  });
+
   const html = `
     <!DOCTYPE html>
     <html>
@@ -241,9 +301,6 @@ export const sendSsoVerificationEmail = async ({
       <style>
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b; }
         .card { max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
-        .header { background: linear-gradient(135deg, #0078d4, #20a6eb); padding: 28px 24px; text-align: center; color: #ffffff; }
-        .header h1 { margin: 0; font-size: 20px; font-weight: 800; }
-        .header p { margin: 6px 0 0 0; font-size: 13px; opacity: 0.9; }
         .content { padding: 32px 28px; line-height: 1.6; text-align: center; }
         .code-box { background: #f0f9ff; border: 2px dashed #0078d4; border-radius: 12px; padding: 18px 24px; margin: 24px auto; max-width: 240px; letter-spacing: 6px; font-size: 32px; font-weight: 800; color: #0078d4; font-family: ui-monospace, Menlo, Consolas, monospace; }
         .notice { font-size: 12px; color: #64748b; margin-top: 18px; line-height: 1.5; }
@@ -252,10 +309,7 @@ export const sendSsoVerificationEmail = async ({
     </head>
     <body>
       <div class="card">
-        <div class="header">
-          <h1>Microsoft 365 Verification Code</h1>
-          <p>RadarDesk Security & Identity Verification</p>
-        </div>
+        ${headerHtml}
         <div class="content">
           <p style="font-size: 14px; color: #334155; margin-bottom: 8px;">
             A corporate sign-in request was received for <strong>${to}</strong>.
@@ -285,6 +339,7 @@ export const sendSsoVerificationEmail = async ({
       to,
       subject: `[${code}] Your Travel Radar Microsoft 365 Verification Code`,
       html,
+      attachments,
     });
     console.log(`[SMTP] SSO Verification email dispatched to ${to}: ${info.messageId}`);
     return { success: true, messageId: info.messageId };

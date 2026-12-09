@@ -1175,11 +1175,13 @@ app.get('/api/admin/users', async (req, res) => {
           (SELECT role FROM user_roles WHERE user_id = p.user_id ORDER BY 
             CASE role 
               WHEN 'admin' THEN 1 
+              WHEN 'duty_editor' THEN 2 
               WHEN 'regional_editor' THEN 2 
+              WHEN 'editorial_ops' THEN 3 
               WHEN 'content_manager' THEN 3 
+              WHEN 'reporter' THEN 4 
               WHEN 'author' THEN 4 
-              WHEN 'hr' THEN 5 
-              ELSE 6 
+              ELSE 5 
             END ASC LIMIT 1), 'user'
         ) as role
       FROM profiles p

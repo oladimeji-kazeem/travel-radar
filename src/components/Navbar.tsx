@@ -1,4 +1,4 @@
-import { Plane, User, LogOut, Shield, Settings, Briefcase, ExternalLink, Menu, X } from "lucide-react";
+import { Plane, User, LogOut, Shield, Settings, TrendingUp, ExternalLink, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -16,7 +16,7 @@ import logo from "@/assets/logo.png";
 
 const Navbar = () => {
   const [menuOpen, setMenuOpen] = useState(false);
-  const { user, isAdmin, isAuthor, isHR, signOut } = useAuth();
+  const { user, isAdmin, isContentManager, signOut } = useAuth();
   const navigate = useNavigate();
 
   const { data: userProfile } = useQuery({
@@ -59,15 +59,15 @@ const Navbar = () => {
               to="/admin"
               className="px-3 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
             >
-              IT Admin
+              System Settings
             </Link>
           )}
-          {isHR && (
+          {(isAdmin || isContentManager) && (
             <Link
-              to="/hr"
+              to="/cms?tab=analytics"
               className="px-3 py-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
             >
-              HR
+              Platform Analytics
             </Link>
           )}
           <a
@@ -113,13 +113,13 @@ const Navbar = () => {
                 {isAdmin && (
                   <DropdownMenuItem onClick={() => navigate('/admin')} className="cursor-pointer">
                     <Shield className="mr-2 h-4 w-4" />
-                    <span>IT Admin</span>
+                    <span>System Settings</span>
                   </DropdownMenuItem>
                 )}
-                {isHR && (
-                  <DropdownMenuItem onClick={() => navigate('/hr')} className="cursor-pointer">
-                    <Briefcase className="mr-2 h-4 w-4" />
-                    <span>HR Dashboard</span>
+                {(isAdmin || isContentManager) && (
+                  <DropdownMenuItem onClick={() => navigate('/cms?tab=analytics')} className="cursor-pointer">
+                    <TrendingUp className="mr-2 h-4 w-4" />
+                    <span>Platform Analytics</span>
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator className="bg-border" />
@@ -165,16 +165,16 @@ const Navbar = () => {
               onClick={() => setMenuOpen(false)}
               className="block px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted"
             >
-              IT Admin
+              System Settings
             </Link>
           )}
-          {isHR && (
+          {(isAdmin || isContentManager) && (
             <Link
-              to="/hr"
+              to="/cms?tab=analytics"
               onClick={() => setMenuOpen(false)}
               className="block px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted"
             >
-              HR Dashboard
+              Platform Analytics
             </Link>
           )}
           <a

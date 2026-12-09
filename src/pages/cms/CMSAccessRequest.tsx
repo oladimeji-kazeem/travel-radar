@@ -10,7 +10,7 @@ import { CheckCircle, Clock } from "lucide-react";
 const CMSAccessRequest = () => {
   const { user, loading } = useAuth();
   const queryClient = useQueryClient();
-  const [requestedRole, setRequestedRole] = useState<string>("author");
+  const [requestedRole, setRequestedRole] = useState<string>("reporter");
 
   const { data: requestStatus, isLoading: statusLoading } = useQuery({
     queryKey: ["role-request", user?.id],
@@ -58,26 +58,26 @@ const CMSAccessRequest = () => {
           <h1 className="font-heading font-extrabold text-2xl mb-2 text-center text-foreground">
             CMS Access Needed
           </h1>
-          
+
           {requestStatus?.status === 'pending' ? (
             <div className="text-center py-6">
               <Clock className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
               <p className="text-muted-foreground mb-2">Your request for <strong>{requestStatus.requested_role}</strong> access is currently pending approval.</p>
-              <p className="text-sm text-muted-foreground">A Regional Editor will review it shortly.</p>
+              <p className="text-sm text-muted-foreground">A Duty Editor will review it shortly.</p>
             </div>
           ) : requestStatus?.status === 'approved' ? (
-             <div className="text-center py-6">
-               <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
-               <p className="text-foreground font-semibold mb-2">Your request was approved!</p>
-               <p className="text-sm text-muted-foreground mb-4">Please refresh the page or sign in again to access the CMS.</p>
-               <button onClick={() => window.location.reload()} className="px-4 py-2 bg-primary text-primary-foreground font-semibold rounded-lg">Refresh</button>
-             </div>
+            <div className="text-center py-6">
+              <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
+              <p className="text-foreground font-semibold mb-2">Your request was approved!</p>
+              <p className="text-sm text-muted-foreground mb-4">Please refresh the page or sign in again to access the CMS.</p>
+              <button onClick={() => window.location.reload()} className="px-4 py-2 bg-primary text-primary-foreground font-semibold rounded-lg">Refresh</button>
+            </div>
           ) : (
             <div className="mt-6">
               <p className="text-muted-foreground text-center text-sm mb-6">
                 Your account ({user?.email}) is internal, but you don't have the appropriate CMS roles yet. Request access below:
               </p>
-              
+
               <div className="space-y-4 mb-6">
                 <label className="block text-sm font-medium text-foreground">Requested Role</label>
                 <select
@@ -85,9 +85,9 @@ const CMSAccessRequest = () => {
                   onChange={(e) => setRequestedRole(e.target.value)}
                   className="w-full bg-background border border-border rounded-lg p-3 outline-none focus:ring-2 focus:ring-primary/20"
                 >
-                  <option value="author">Author</option>
-                  <option value="content_manager">Content Manager</option>
-                  <option value="regional_editor">Regional Editor</option>
+                  <option value="reporter">Reporter</option>
+                  <option value="editorial_ops">Editorial Ops</option>
+                  <option value="duty_editor">Duty Editor</option>
                 </select>
               </div>
 

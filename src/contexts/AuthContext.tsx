@@ -108,9 +108,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     user?.email?.includes("admin") || 
     user?.email === "hello@travelradar.aero" ||
     (user?.email?.endsWith("@travelradar.aero") && !roles.includes("user"));
-  const hasRegionalEditor = roles.includes("regional_editor") || roles.includes("editor") || hasAdmin;
-  const hasContentManager = roles.includes("content_manager") || hasRegionalEditor;
-  const hasAuthor = roles.includes("author") || roles.includes("writer") || hasContentManager || hasRegionalEditor;
+  const hasRegionalEditor = roles.includes("duty_editor") || roles.includes("regional_editor") || roles.includes("editor") || hasAdmin;
+  const hasContentManager = roles.includes("editorial_ops") || roles.includes("content_manager") || hasRegionalEditor;
+  const hasAuthor = roles.includes("reporter") || roles.includes("author") || roles.includes("writer") || hasContentManager || hasRegionalEditor;
 
   return (
     <AuthContext.Provider
@@ -124,7 +124,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         isRegionalEditor: hasRegionalEditor,
         isContentManager: hasContentManager,
         isAuthor: hasAuthor,
-        isHR: roles.includes("hr") || hasAdmin,
+        isHR: false,
         isInternal: user?.email?.endsWith("@travelradar.aero") || hasAdmin || false,
         signOut,
         signInWithMicrosoft,

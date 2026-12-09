@@ -1,20 +1,20 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { db } from "@/lib/db";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { 
-  Plus, 
-  Edit, 
-  Trash2, 
-  LayoutDashboard, 
-  Eye, 
-  BookOpen, 
-  Clock, 
-  AlertTriangle, 
-  Users, 
-  TrendingUp, 
+import {
+  Plus,
+  Edit,
+  Trash2,
+  LayoutDashboard,
+  Eye,
+  BookOpen,
+  Clock,
+  AlertTriangle,
+  Users,
+  TrendingUp,
   FileText,
   MessageSquare
 } from "lucide-react";
@@ -33,12 +33,12 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  Tooltip as ChartTooltip, 
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip as ChartTooltip,
   ResponsiveContainer,
   Cell
 } from "recharts";
@@ -52,17 +52,29 @@ const CMSDashboard = () => {
   const [showEditor, setShowEditor] = useState(false);
   const [newTopic, setNewTopic] = useState({ title: '', description: '', category_id: '', deadline_hours: 48 });
   const [showTopicDialog, setShowTopicDialog] = useState(false);
-  
-  const [activeTab, setActiveTab] = useState("drafts");
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(() => searchParams.get("tab") || "drafts");
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    const urlTab = searchParams.get("tab");
+    if (urlTab && urlTab !== activeTab) {
+      setActiveTab(urlTab);
+      setPage(1);
+    } else if (!urlTab && activeTab === "analytics") {
+      setActiveTab("drafts");
+      setPage(1);
+    }
+  }, [searchParams]);
 
   // Determine user role badge label
   const getRoleLabel = () => {
     if (roles.includes("admin")) return "Administrator";
-    if (roles.includes("regional_editor")) return "Regional Editor";
-    if (roles.includes("content_manager")) return "Content Manager";
-    if (roles.includes("editor")) return "Editor";
-    if (roles.includes("author") || roles.includes("writer")) return "Staff Writer";
+    if (roles.includes("duty_editor") || roles.includes("regional_editor")) return "Duty Editor";
+    if (roles.includes("editorial_ops") || roles.includes("content_manager")) return "Editorial Ops";
+    if (roles.includes("editor")) return "Duty Editor";
+    if (roles.includes("reporter") || roles.includes("author") || roles.includes("writer")) return "Reporter";
     return "Staff";
   };
 
@@ -71,10 +83,10 @@ const CMSDashboard = () => {
     queryKey: ["cms-articles", activeTab, page],
     queryFn: async () => {
       if (activeTab === "topics" || activeTab === "handbook" || activeTab === "analytics") return { data: [], count: 0 };
-      
+
       const from = (page - 1) * ITEMS_PER_PAGE;
       const to = from + ITEMS_PER_PAGE - 1;
-      
+
       let query = db
         .from("articles")
         .select("*, categories(name), topics(deadline_hours, claimed_at), profiles!articles_author_id_fkey(missed_deadlines_count)", { count: "exact" })
@@ -95,7 +107,7 @@ const CMSDashboard = () => {
           query = query.eq("status", "published");
         }
       }
-      
+
       const { data, count, error } = await query.range(from, to);
       if (error) throw error;
       return { data: data || [], count: count || 0 };
@@ -125,7 +137,7 @@ const CMSDashboard = () => {
     queryKey: ["cms-dashboard-metrics", user?.id, isContentManager, isRegionalEditor],
     queryFn: async () => {
       if (!user) return null;
-      
+
       const isManager = isContentManager || isRegionalEditor;
 
       if (!isManager) {
@@ -134,7 +146,7 @@ const CMSDashboard = () => {
           .from("articles")
           .select("views, status, title")
           .eq("author_id", user.id);
-        
+
         if (error) throw error;
 
         const { data: profile, error: profileError } = await db
@@ -142,7 +154,7 @@ const CMSDashboard = () => {
           .select("missed_deadlines_count")
           .eq("user_id", user.id)
           .single();
-        
+
         const missedDeadlines = profileError ? 0 : (profile?.missed_deadlines_count || 0);
 
         const totalViews = articles?.reduce((acc, a) => acc + (a.views || 0), 0) || 0;
@@ -173,19 +185,19 @@ const CMSDashboard = () => {
         const { data: articles, error } = await db
           .from("articles")
           .select("views, status, categories(name)");
-        
+
         if (error) throw error;
 
         const totalViews = articles?.reduce((acc, a) => acc + (a.views || 0), 0) || 0;
         const totalArticles = articles?.length || 0;
         const pendingCount = articles?.filter(a => a.status === "pending").length || 0;
-        
-        // Get count of registered authors
+
+        // Get count of registered reporters
         const { count: authorsCount, error: authErr } = await db
           .from("user_roles")
           .select("*", { count: "exact", head: true })
-          .eq("role", "author");
-        
+          .in("role", ["reporter", "author"]);
+
         const totalAuthors = authErr ? 0 : (authorsCount || 0);
 
         // Chart data: articles per category
@@ -225,7 +237,7 @@ const CMSDashboard = () => {
   // Derived data
   const articles = articlesData?.data || [];
   const articlesCount = articlesData?.count || 0;
-  
+
   const topics = topicsData?.data || [];
   const topicsCount = topicsData?.count || 0;
 
@@ -295,7 +307,7 @@ const CMSDashboard = () => {
         })
         .select()
         .single();
-        
+
       if (articleError) throw articleError;
       return article;
     },
@@ -379,7 +391,7 @@ const CMSDashboard = () => {
         <Pagination>
           <PaginationContent>
             <PaginationItem>
-              <PaginationPrevious 
+              <PaginationPrevious
                 onClick={(e) => {
                   e.preventDefault();
                   if (page > 1) setPage(p => p - 1);
@@ -388,7 +400,7 @@ const CMSDashboard = () => {
                 className={page === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
               />
             </PaginationItem>
-            
+
             <PaginationItem>
               <span className="text-sm font-medium text-muted-foreground px-4">
                 Page {page} of {totalPages}
@@ -396,7 +408,7 @@ const CMSDashboard = () => {
             </PaginationItem>
 
             <PaginationItem>
-              <PaginationNext 
+              <PaginationNext
                 onClick={(e) => {
                   e.preventDefault();
                   if (page < totalPages) setPage(p => p + 1);
@@ -429,84 +441,97 @@ const CMSDashboard = () => {
               Writer's Portal Dashboard
             </h1>
           </div>
-          <div className="flex gap-3">
-            {(isContentManager || isRegionalEditor) && (
-              <Dialog open={showTopicDialog} onOpenChange={setShowTopicDialog}>
-                <DialogTrigger asChild>
-                  <button className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#20a6eb] text-white text-sm font-semibold rounded-xl hover:bg-[#20a6eb]/90 shadow-sm shadow-[#20a6eb]/25 transition-all">
-                    <Plus className="w-4 h-4" /> New Topic
-                  </button>
-                </DialogTrigger>
-                <DialogContent className="sm:max-w-[425px]">
-                  <DialogHeader>
-                    <DialogTitle>Add to Topic Pool</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4 py-4">
-                    <div>
-                      <label className="text-xs font-semibold uppercase text-muted-foreground block mb-1">Title</label>
-                      <input type="text" value={newTopic.title} onChange={e => setNewTopic({...newTopic, title: e.target.value})} className="w-full p-2.5 bg-muted/50 border border-border rounded-xl text-sm outline-none focus:ring-1 focus:ring-primary" placeholder="Topic title" />
-                    </div>
-                    <div>
-                      <label className="text-xs font-semibold uppercase text-muted-foreground block mb-1">Description</label>
-                      <textarea value={newTopic.description} onChange={e => setNewTopic({...newTopic, description: e.target.value})} className="w-full p-2.5 bg-muted/50 border border-border rounded-xl text-sm outline-none focus:ring-1 focus:ring-primary" rows={3} placeholder="Describe the requirements for this topic" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-xs font-semibold uppercase text-muted-foreground block mb-1">Category</label>
-                        <select 
-                          value={newTopic.category_id} 
-                          onChange={e => setNewTopic({...newTopic, category_id: e.target.value})} 
-                          className="w-full p-2.5 bg-muted/50 border border-border rounded-xl text-sm outline-none focus:ring-1 focus:ring-primary"
-                        >
-                          <option value="">Select Category</option>
-                          {categoriesQuery.data?.map(c => (
-                            <option key={c.id} value={c.id}>{c.name}</option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="text-xs font-semibold uppercase text-muted-foreground block mb-1">Deadline (Hours)</label>
-                        <input type="number" value={newTopic.deadline_hours} onChange={e => setNewTopic({...newTopic, deadline_hours: parseInt(e.target.value) || 48})} className="w-full p-2.5 bg-muted/50 border border-border rounded-xl text-sm outline-none focus:ring-1 focus:ring-primary" />
-                      </div>
-                    </div>
-                    <button onClick={() => createTopicMutation.mutate(newTopic)} disabled={createTopicMutation.isPending} className="w-full py-2.5 bg-primary text-primary-foreground font-bold rounded-xl hover:opacity-90 transition-opacity">
-                      {createTopicMutation.isPending ? "Creating..." : "Create Topic"}
+          <div className="flex flex-col items-center gap-2">
+            <div className="flex gap-3">
+              {(isContentManager || isRegionalEditor) && (
+                <Dialog open={showTopicDialog} onOpenChange={setShowTopicDialog}>
+                  <DialogTrigger asChild>
+                    <button className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#20a6eb] text-white text-sm font-semibold rounded-xl hover:bg-[#20a6eb]/90 shadow-sm shadow-[#20a6eb]/25 transition-all">
+                      <Plus className="w-4 h-4" /> Topic Suggestion
                     </button>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            )}
-            {isAuthor && (
-              <button
-                onClick={() => {
-                  setEditingArticle(null);
-                  setShowEditor(true);
-                }}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#20a6eb] text-white text-sm font-bold rounded-xl hover:bg-[#20a6eb]/90 transition-all shadow-md shadow-[#20a6eb]/25"
-              >
-                <Plus className="w-4 h-4" /> New Article
-              </button>
-            )}
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                      <DialogTitle>Add Topic Suggestion to Pool</DialogTitle>
+                    </DialogHeader>
+                    <div className="space-y-4 py-4">
+                      <div>
+                        <label className="text-xs font-semibold uppercase text-muted-foreground block mb-1">Title</label>
+                        <input type="text" value={newTopic.title} onChange={e => setNewTopic({ ...newTopic, title: e.target.value })} className="w-full p-2.5 bg-muted/50 border border-border rounded-xl text-sm outline-none focus:ring-1 focus:ring-primary" placeholder="Topic title" />
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold uppercase text-muted-foreground block mb-1">Description</label>
+                        <textarea value={newTopic.description} onChange={e => setNewTopic({ ...newTopic, description: e.target.value })} className="w-full p-2.5 bg-muted/50 border border-border rounded-xl text-sm outline-none focus:ring-1 focus:ring-primary" rows={3} placeholder="Describe the requirements for this topic" />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="text-xs font-semibold uppercase text-muted-foreground block mb-1">Category</label>
+                          <select
+                            value={newTopic.category_id}
+                            onChange={e => setNewTopic({ ...newTopic, category_id: e.target.value })}
+                            className="w-full p-2.5 bg-muted/50 border border-border rounded-xl text-sm outline-none focus:ring-1 focus:ring-primary"
+                          >
+                            <option value="">Select Category</option>
+                            {categoriesQuery.data?.map(c => (
+                              <option key={c.id} value={c.id}>{c.name}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="text-xs font-semibold uppercase text-muted-foreground block mb-1">Deadline (Hours)</label>
+                          <input type="number" value={newTopic.deadline_hours} onChange={e => setNewTopic({ ...newTopic, deadline_hours: parseInt(e.target.value) || 48 })} className="w-full p-2.5 bg-muted/50 border border-border rounded-xl text-sm outline-none focus:ring-1 focus:ring-primary" />
+                        </div>
+                      </div>
+                      <button onClick={() => createTopicMutation.mutate(newTopic)} disabled={createTopicMutation.isPending} className="w-full py-2.5 bg-primary text-primary-foreground font-bold rounded-xl hover:opacity-90 transition-opacity">
+                        {createTopicMutation.isPending ? "Creating..." : "Create Topic"}
+                      </button>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              )}
+              {isAuthor && (
+                <button
+                  onClick={() => {
+                    setEditingArticle(null);
+                    setShowEditor(true);
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#20a6eb] text-white text-sm font-bold rounded-xl hover:bg-[#20a6eb]/90 transition-all shadow-md shadow-[#20a6eb]/25"
+                >
+                  <Plus className="w-4 h-4" /> New Article
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                handleTabChange("handbook");
+                if (searchParams.get("tab")) setSearchParams({});
+              }}
+              className={`inline-flex items-center gap-1.5 text-xs font-semibold transition-colors ${
+                activeTab === "handbook"
+                  ? "text-[#20a6eb] underline"
+                  : "text-[#20a6eb] hover:underline"
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>RadarDesk Handbook &amp; AP Style</span>
+            </button>
           </div>
         </div>
 
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+        <Tabs value={activeTab} onValueChange={(val) => { handleTabChange(val); if (searchParams.get("tab")) setSearchParams({}); }} className="w-full">
           <TabsList className="mb-8 p-1 bg-muted rounded-xl inline-flex h-auto w-full md:w-auto overflow-x-auto">
             <TabsTrigger value="drafts" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">My Drafts</TabsTrigger>
             <TabsTrigger value="pending" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">Pending Review</TabsTrigger>
             <TabsTrigger value="published" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">Published Stories</TabsTrigger>
-            <TabsTrigger value="topics" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">Topic Pool</TabsTrigger>
-            <TabsTrigger value="handbook" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm text-[#20a6eb] font-bold">RadarDesk Handbook & AP Style</TabsTrigger>
-            {(isAdmin || isContentManager) && (
-              <TabsTrigger value="analytics" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm">Platform Analytics</TabsTrigger>
-            )}
+            <TabsTrigger value="topics" className="px-5 py-2.5 rounded-lg data-[state=active]:bg-background data-[state=active]:shadow-sm text-[#20a6eb] font-bold">Topic Pool</TabsTrigger>
           </TabsList>
 
           <TabsContent value="analytics">
             {metricsLoading && (
               <div className="p-8 text-center text-muted-foreground">Loading analytics...</div>
             )}
-            
+
             {!metricsLoading && !metrics && (
               <div className="p-8 text-center text-red-500 bg-red-500/10 rounded-2xl border border-red-500/20">
                 Failed to load analytics data. Please check permissions or try again.
@@ -598,7 +623,7 @@ const CMSDashboard = () => {
                           <Users className="w-6 h-6" />
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-muted-foreground uppercase">Registered Authors</p>
+                          <p className="text-xs font-medium text-muted-foreground uppercase">Registered Reporters</p>
                           <h4 className="text-2xl font-black mt-1 text-foreground">{metrics.totalAuthors}</h4>
                         </div>
                       </div>
@@ -619,12 +644,12 @@ const CMSDashboard = () => {
                       <BarChart data={metrics.chartData}>
                         <XAxis dataKey="name" stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
                         <YAxis stroke="#888888" fontSize={10} tickLine={false} axisLine={false} />
-                        <ChartTooltip 
-                          contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }} 
+                        <ChartTooltip
+                          contentStyle={{ background: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
                           labelStyle={{ color: 'hsl(var(--foreground))', fontWeight: 'bold' }}
                         />
-                        <Bar 
-                          dataKey={!metrics.isManager ? "Views" : "Articles"} 
+                        <Bar
+                          dataKey={!metrics.isManager ? "Views" : "Articles"}
                           radius={[4, 4, 0, 0]}
                         >
                           {(metrics.chartData || []).map((entry, index) => (
@@ -673,36 +698,36 @@ const CMSDashboard = () => {
           </TabsContent>
 
           <TabsContent value="drafts">
-             <ArticleTable 
-               articles={articles} 
-               loading={articlesLoading} 
-               onEdit={(a: any) => { setEditingArticle(a); setShowEditor(true); }}
-               onDelete={(id: string) => deleteMutation.mutate(id)}
-               onStatusChange={(id: string, status: string) => updateStatusMutation.mutate({ id, status })}
-               isManager={isContentManager || isRegionalEditor}
-             />
+            <ArticleTable
+              articles={articles}
+              loading={articlesLoading}
+              onEdit={(a: any) => { setEditingArticle(a); setShowEditor(true); }}
+              onDelete={(id: string) => deleteMutation.mutate(id)}
+              onStatusChange={(id: string, status: string) => updateStatusMutation.mutate({ id, status })}
+              isManager={isContentManager || isRegionalEditor}
+            />
           </TabsContent>
 
           <TabsContent value="pending">
-             <ArticleTable 
-               articles={articles} 
-               loading={articlesLoading} 
-               onEdit={(a: any) => { setEditingArticle(a); setShowEditor(true); }}
-               onDelete={(id: string) => deleteMutation.mutate(id)}
-               onStatusChange={(id: string, status: string) => updateStatusMutation.mutate({ id, status })}
-               isManager={isContentManager || isRegionalEditor}
-             />
+            <ArticleTable
+              articles={articles}
+              loading={articlesLoading}
+              onEdit={(a: any) => { setEditingArticle(a); setShowEditor(true); }}
+              onDelete={(id: string) => deleteMutation.mutate(id)}
+              onStatusChange={(id: string, status: string) => updateStatusMutation.mutate({ id, status })}
+              isManager={isContentManager || isRegionalEditor}
+            />
           </TabsContent>
 
           <TabsContent value="published">
-            <ArticleTable 
-               articles={articles} 
-               loading={articlesLoading} 
-               onEdit={(a: any) => { setEditingArticle(a); setShowEditor(true); }}
-               onDelete={(id: string) => deleteMutation.mutate(id)}
-               onStatusChange={(id: string, status: string) => updateStatusMutation.mutate({ id, status })}
-               isManager={isContentManager || isRegionalEditor}
-             />
+            <ArticleTable
+              articles={articles}
+              loading={articlesLoading}
+              onEdit={(a: any) => { setEditingArticle(a); setShowEditor(true); }}
+              onDelete={(id: string) => deleteMutation.mutate(id)}
+              onStatusChange={(id: string, status: string) => updateStatusMutation.mutate({ id, status })}
+              isManager={isContentManager || isRegionalEditor}
+            />
           </TabsContent>
 
           <TabsContent value="handbook">
@@ -748,17 +773,17 @@ const ArticleTable = ({ articles, loading, onEdit, onDelete, onStatusChange, isM
                       )}
                     </div>
                     <div className="text-xs text-muted-foreground mt-0.5 space-x-2">
-                       <span>{article.author_name || "—"}</span>
-                       {article.topics?.claimed_at && article.topics?.deadline_hours && article.status === 'draft' && (
-                         <span className="text-orange-500 bg-orange-100 px-1.5 rounded">
-                           Due in {Math.max(0, Math.round(article.topics.deadline_hours - (Date.now() - new Date(article.topics.claimed_at).getTime()) / (1000 * 60 * 60)))}h
-                         </span>
-                       )}
-                       {isManager && article.profiles?.missed_deadlines_count > 0 && (
-                         <span className="text-red-500 bg-red-100 px-1.5 rounded" title="Missed deadlines">
-                           {article.profiles.missed_deadlines_count} Strikes
-                         </span>
-                       )}
+                      <span>{article.author_name || "—"}</span>
+                      {article.topics?.claimed_at && article.topics?.deadline_hours && article.status === 'draft' && (
+                        <span className="text-orange-500 bg-orange-100 px-1.5 rounded">
+                          Due in {Math.max(0, Math.round(article.topics.deadline_hours - (Date.now() - new Date(article.topics.claimed_at).getTime()) / (1000 * 60 * 60)))}h
+                        </span>
+                      )}
+                      {isManager && article.profiles?.missed_deadlines_count > 0 && (
+                        <span className="text-red-500 bg-red-100 px-1.5 rounded" title="Missed deadlines">
+                          {article.profiles.missed_deadlines_count} Strikes
+                        </span>
+                      )}
                     </div>
                   </td>
                   <td className="p-4 hidden md:table-cell text-muted-foreground">
@@ -770,22 +795,22 @@ const ArticleTable = ({ articles, loading, onEdit, onDelete, onStatusChange, isM
                   <td className="p-4">
                     <div className="flex items-center justify-end gap-2">
                       {(article.status === 'draft' || article.status === 'rejected') && (
-                         <button onClick={() => onStatusChange(article.id, 'pending')} className="px-3 py-1.5 text-xs font-semibold bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200">Submit Review</button>
+                        <button onClick={() => onStatusChange(article.id, 'pending')} className="px-3 py-1.5 text-xs font-semibold bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200">Submit Review</button>
                       )}
                       {article.status === 'pending' && isManager && (
-                         <>
-                           <button onClick={() => onStatusChange(article.id, 'published')} className="px-3 py-1.5 text-xs font-semibold bg-green-100 text-green-700 rounded-lg hover:bg-green-200">Approve</button>
-                           <button onClick={() => onStatusChange(article.id, 'rejected')} className="px-3 py-1.5 text-xs font-semibold bg-red-100 text-red-700 rounded-lg hover:bg-red-200">Reject</button>
-                         </>
+                        <>
+                          <button onClick={() => onStatusChange(article.id, 'published')} className="px-3 py-1.5 text-xs font-semibold bg-green-100 text-green-700 rounded-lg hover:bg-green-200">Approve</button>
+                          <button onClick={() => onStatusChange(article.id, 'rejected')} className="px-3 py-1.5 text-xs font-semibold bg-red-100 text-red-700 rounded-lg hover:bg-red-200">Reject</button>
+                        </>
                       )}
                       {article.status === 'published' && isManager && (
-                         <button onClick={() => onStatusChange(article.id, 'draft')} className="px-3 py-1.5 text-xs font-semibold bg-amber-100 text-amber-700 rounded-lg hover:bg-amber-200">Unpublish</button>
+                        <button onClick={() => onStatusChange(article.id, 'draft')} className="px-3 py-1.5 text-xs font-semibold bg-amber-100 text-amber-700 rounded-lg hover:bg-amber-200">Unpublish</button>
                       )}
 
                       <button onClick={() => onEdit(article)} className="p-2 text-muted-foreground hover:text-primary rounded-lg hover:bg-accent ml-2">
                         <Edit className="w-4 h-4" />
                       </button>
-                      <button onClick={() => { if(confirm("Delete article?")) onDelete(article.id); }} className="p-2 text-muted-foreground hover:text-destructive rounded-lg hover:bg-destructive/10">
+                      <button onClick={() => { if (confirm("Delete article?")) onDelete(article.id); }} className="p-2 text-muted-foreground hover:text-destructive rounded-lg hover:bg-destructive/10">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>

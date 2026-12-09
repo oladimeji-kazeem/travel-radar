@@ -262,8 +262,7 @@ const DEFAULT_PERMISSIONS = [
   { id: "p-top-manage", resource: "topics", action: "manage", name: "topics:manage", description: "Create and assign topic pool assignments" },
   { id: "p-usr-manage", resource: "users", action: "manage", name: "users:manage", description: "Manage staff accounts and role assignments" },
   { id: "p-role-manage", resource: "roles", action: "manage", name: "roles:manage", description: "Modify role permissions and matrices" },
-  { id: "p-anl-view", resource: "analytics", action: "view", name: "analytics:view", description: "View traffic and readership telemetry" },
-  { id: "p-hr-manage", resource: "hr", action: "manage", name: "hr:manage", description: "Manage careers, job postings, and applicants" }
+  { id: "p-anl-view", resource: "analytics", action: "view", name: "analytics:view", description: "View traffic and readership telemetry" }
 ];
 
 const DEFAULT_ROLE_PERMISSIONS = [
@@ -275,7 +274,6 @@ const DEFAULT_ROLE_PERMISSIONS = [
   { id: "rp-6", role_id: "r-admin", permission_id: "p-usr-manage" },
   { id: "rp-7", role_id: "r-admin", permission_id: "p-role-manage" },
   { id: "rp-8", role_id: "r-admin", permission_id: "p-anl-view" },
-  { id: "rp-9", role_id: "r-admin", permission_id: "p-hr-manage" },
   { id: "rp-10", role_id: "r-cm", permission_id: "p-art-create" },
   { id: "rp-11", role_id: "r-cm", permission_id: "p-art-edit" },
   { id: "rp-12", role_id: "r-cm", permission_id: "p-art-publish" },
@@ -286,8 +284,7 @@ const DEFAULT_ROLE_PERMISSIONS = [
   { id: "rp-17", role_id: "r-re", permission_id: "p-art-publish" },
   { id: "rp-18", role_id: "r-re", permission_id: "p-anl-view" },
   { id: "rp-19", role_id: "r-author", permission_id: "p-art-create" },
-  { id: "rp-20", role_id: "r-author", permission_id: "p-art-edit" },
-  { id: "rp-21", role_id: "r-hr", permission_id: "p-hr-manage" }
+  { id: "rp-20", role_id: "r-author", permission_id: "p-art-edit" }
 ];
 
 const DEFAULT_PROFILES = [
@@ -304,20 +301,19 @@ const DEFAULT_PROFILES = [
 
 const DEFAULT_USER_ROLES = [
   { id: "ur-1", user_id: "admin-user-id", role: "admin" },
-  { id: "ur-2", user_id: "usr-sarah", role: "content_manager" },
-  { id: "ur-3", user_id: "usr-james", role: "regional_editor" },
-  { id: "ur-4", user_id: "usr-david", role: "author" },
-  { id: "ur-5", user_id: "usr-emma", role: "author" },
-  { id: "ur-6", user_id: "usr-laura", role: "author" },
-  { id: "ur-7", user_id: "usr-tom", role: "author" },
-  { id: "ur-8", user_id: "usr-yuki", role: "author" },
-  { id: "ur-9", user_id: "usr-rachel", role: "hr" }
+  { id: "ur-2", user_id: "usr-sarah", role: "editorial_ops" },
+  { id: "ur-3", user_id: "usr-james", role: "duty_editor" },
+  { id: "ur-4", user_id: "usr-david", role: "reporter" },
+  { id: "ur-5", user_id: "usr-emma", role: "reporter" },
+  { id: "ur-6", user_id: "usr-laura", role: "reporter" },
+  { id: "ur-7", user_id: "usr-tom", role: "reporter" },
+  { id: "ur-8", user_id: "usr-yuki", role: "reporter" }
 ];
 
 const DEFAULT_ROLE_REQUESTS = [
-  { id: "req-1", user_id: "usr-alex", user_name: "Alex Turner", user_email: "alex.turner@travelradar.aero", requested_role: "author", role: "author", reason: "Experienced aviation journalist covering commercial airline fleets and route expansion for 6 years.", status: "pending", created_at: "2026-11-02T14:20:00Z" },
-  { id: "req-2", user_id: "usr-marcus", user_name: "Marcus Vance", user_email: "marcus.vance@travelradar.aero", requested_role: "regional_editor", role: "regional_editor", reason: "Former flight dispatcher & aviation analyst looking to manage the North America editorial desk.", status: "pending", created_at: "2026-11-03T09:15:00Z" },
-  { id: "req-3", user_id: "usr-elena", user_name: "Elena Rostova", user_email: "elena.r@travelradar.aero", requested_role: "author", role: "author", reason: "Aerospace engineer with focus on SAF (Sustainable Aviation Fuel) and propulsion technology.", status: "pending", created_at: "2026-11-03T11:45:00Z" }
+  { id: "req-1", user_id: "usr-alex", user_name: "Alex Turner", user_email: "alex.turner@travelradar.aero", requested_role: "reporter", role: "reporter", reason: "Experienced aviation journalist covering commercial airline fleets and route expansion for 6 years.", status: "pending", created_at: "2026-11-02T14:20:00Z" },
+  { id: "req-2", user_id: "usr-marcus", user_name: "Marcus Vance", user_email: "marcus.vance@travelradar.aero", requested_role: "duty_editor", role: "duty_editor", reason: "Former flight dispatcher & aviation analyst looking to manage the North America editorial desk.", status: "pending", created_at: "2026-11-03T09:15:00Z" },
+  { id: "req-3", user_id: "usr-elena", user_name: "Elena Rostova", user_email: "elena.r@travelradar.aero", requested_role: "reporter", role: "reporter", reason: "Aerospace engineer with focus on SAF (Sustainable Aviation Fuel) and propulsion technology.", status: "pending", created_at: "2026-11-03T11:45:00Z" }
 ];
 
 function generateSeedAnalytics(): any[] {
@@ -644,10 +640,9 @@ function getStoredData(): Record<string, any[]> {
     analytics_converting_articles: [...DEFAULT_CONVERTING_ARTICLES],
     roles: [
       { id: "r-admin", name: "admin", description: "Full administrator privileges" },
-      { id: "r-cm", name: "content_manager", description: "Manages topics, reviews and publishes content" },
-      { id: "r-re", name: "regional_editor", description: "Reviews regional content submissions" },
-      { id: "r-author", name: "author", description: "Claims topics and writes draft articles" },
-      { id: "r-hr", name: "hr", description: "Manages job openings and candidate applications" }
+      { id: "r-cm", name: "editorial_ops", description: "Manages topics, reviews and publishes content" },
+      { id: "r-re", name: "duty_editor", description: "Reviews content submissions and manages editorial desk" },
+      { id: "r-author", name: "reporter", description: "Claims topics and writes draft articles" }
     ],
     permissions: DEFAULT_PERMISSIONS,
     role_permissions: DEFAULT_ROLE_PERMISSIONS,
@@ -833,7 +828,7 @@ class MockQueryBuilder {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(item)
-          }).catch(() => {});
+          }).catch(() => { });
         }
       }
 
@@ -867,7 +862,7 @@ class MockQueryBuilder {
               method: "PUT",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify(item)
-            }).catch(() => {});
+            }).catch(() => { });
           }
         }
       }
@@ -1079,20 +1074,19 @@ export const db = {
         if (cleanEmail === "admin@travelradar.aero" || cleanEmail.includes("admin")) {
           allData.user_roles.push(
             { id: generateId("ur"), user_id: userId, role: "admin" },
-            { id: generateId("ur"), user_id: userId, role: "content_manager" },
-            { id: generateId("ur"), user_id: userId, role: "regional_editor" },
-            { id: generateId("ur"), user_id: userId, role: "author" },
-            { id: generateId("ur"), user_id: userId, role: "hr" }
+            { id: generateId("ur"), user_id: userId, role: "editorial_ops" },
+            { id: generateId("ur"), user_id: userId, role: "duty_editor" },
+            { id: generateId("ur"), user_id: userId, role: "reporter" }
           );
         } else if (cleanEmail.endsWith("@travelradar.aero")) {
           allData.user_roles.push(
-            { id: generateId("ur"), user_id: userId, role: "author" },
-            { id: generateId("ur"), user_id: userId, role: "content_manager" },
-            { id: generateId("ur"), user_id: userId, role: "regional_editor" }
+            { id: generateId("ur"), user_id: userId, role: "reporter" },
+            { id: generateId("ur"), user_id: userId, role: "editorial_ops" },
+            { id: generateId("ur"), user_id: userId, role: "duty_editor" }
           );
         } else {
           allData.user_roles.push(
-            { id: generateId("ur"), user_id: userId, role: "author" },
+            { id: generateId("ur"), user_id: userId, role: "reporter" },
             { id: generateId("ur"), user_id: userId, role: "user" }
           );
         }
@@ -1213,7 +1207,7 @@ export const db = {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email: cleanEmail })
           });
-          
+
           const contentType = res.headers.get("content-type") || "";
           if (contentType.includes("application/json")) {
             const data = await res.json();
@@ -1227,9 +1221,9 @@ export const db = {
         }
       }
 
-      return { 
-        success: false, 
-        error: lastError || "Unable to reach the email verification server. Please ensure the backend server (node server/index.js) is running on port 3001." 
+      return {
+        success: false,
+        error: lastError || "Unable to reach the email verification server. Please ensure the backend server (node server/index.js) is running on port 3001."
       };
     },
 
@@ -1250,7 +1244,7 @@ export const db = {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email: cleanEmail, code: cleanCode })
           });
-          
+
           const contentType = res.headers.get("content-type") || "";
           if (contentType.includes("application/json")) {
             const data = await res.json();
@@ -1268,9 +1262,9 @@ export const db = {
       }
 
       if (!verifiedUser) {
-        return { 
-          data: null, 
-          error: new Error(lastError || "Could not verify code with identity server. Please ensure the backend server is running on port 3001.") 
+        return {
+          data: null,
+          error: new Error(lastError || "Could not verify code with identity server. Please ensure the backend server is running on port 3001.")
         };
       }
 
@@ -1282,15 +1276,14 @@ export const db = {
         if (role === "admin" || verifiedUser.email === "hello@travelradar.aero" || verifiedUser.email === "admin@travelradar.aero") {
           allData.user_roles.push(
             { id: generateId("ur"), user_id: verifiedUser.id, role: "admin" },
-            { id: generateId("ur"), user_id: verifiedUser.id, role: "content_manager" },
-            { id: generateId("ur"), user_id: verifiedUser.id, role: "regional_editor" },
-            { id: generateId("ur"), user_id: verifiedUser.id, role: "author" },
-            { id: generateId("ur"), user_id: verifiedUser.id, role: "hr" }
+            { id: generateId("ur"), user_id: verifiedUser.id, role: "editorial_ops" },
+            { id: generateId("ur"), user_id: verifiedUser.id, role: "duty_editor" },
+            { id: generateId("ur"), user_id: verifiedUser.id, role: "reporter" }
           );
         } else {
           allData.user_roles.push(
-            { id: generateId("ur"), user_id: verifiedUser.id, role: role || "author" },
-            { id: generateId("ur"), user_id: verifiedUser.id, role: "regional_editor" }
+            { id: generateId("ur"), user_id: verifiedUser.id, role: role || "reporter" },
+            { id: generateId("ur"), user_id: verifiedUser.id, role: "duty_editor" }
           );
         }
       }
@@ -1336,7 +1329,7 @@ export const db = {
         const { user: verifiedUser, session, role } = data;
         const allData = getStoredData();
         if (!allData.user_roles) allData.user_roles = [];
-        
+
         allData.user_roles.push(
           { id: generateId("ur"), user_id: verifiedUser.id, role: role || "author" }
         );
@@ -1487,15 +1480,13 @@ export const db = {
         const roles = userRoles.filter((r: any) => r.user_id === p.user_id).map((r: any) => r.role);
         const primaryRole = roles.includes("admin")
           ? "admin"
-          : roles.includes("regional_editor")
-          ? "regional_editor"
-          : roles.includes("content_manager")
-          ? "content_manager"
-          : roles.includes("author")
-          ? "author"
-          : roles.includes("hr")
-          ? "hr"
-          : (roles[0] || "user");
+          : (roles.includes("duty_editor") || roles.includes("regional_editor"))
+            ? "duty_editor"
+            : (roles.includes("editorial_ops") || roles.includes("content_manager"))
+              ? "editorial_ops"
+              : (roles.includes("reporter") || roles.includes("author"))
+                ? "reporter"
+                : (roles[0] || "user");
 
         return {
           id: p.user_id || p.id,

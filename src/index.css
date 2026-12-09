@@ -150,9 +150,17 @@
 
 /* Quill Rich Text Editor Custom Styling */
 .ql-toolbar.ql-snow {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 30 !important;
   border: none !important;
   border-bottom: 1px solid hsl(var(--border)) !important;
-  background-color: hsl(var(--muted) / 0.4) !important;
+  border-top-left-radius: 0.95rem !important;
+  border-top-right-radius: 0.95rem !important;
+  background-color: hsl(var(--card) / 0.96) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.08) !important;
   padding: 0.65rem 0.85rem !important;
   font-family: inherit !important;
 }

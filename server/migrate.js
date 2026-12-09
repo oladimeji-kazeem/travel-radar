@@ -39,6 +39,27 @@ export async function runMigration() {
 
     console.log('[Migration] Executing migration schema and seed scripts...');
     await connection.query(sqlContent);
+
+    console.log('[Migration] Applying role renames & removing deprecated HR role...');
+    const roleUpdates = [
+      "UPDATE roles SET name = 'reporter' WHERE name = 'author'",
+      "UPDATE roles SET name = 'editorial_ops' WHERE name = 'content_manager'",
+      "UPDATE roles SET name = 'duty_editor' WHERE name = 'regional_editor'",
+      "UPDATE user_roles SET role = 'reporter' WHERE role = 'author'",
+      "UPDATE user_roles SET role = 'editorial_ops' WHERE role = 'content_manager'",
+      "UPDATE user_roles SET role = 'duty_editor' WHERE role = 'regional_editor'",
+      "UPDATE role_requests SET role = 'reporter' WHERE role = 'author'",
+      "UPDATE role_requests SET role = 'editorial_ops' WHERE role = 'content_manager'",
+      "UPDATE role_requests SET role = 'duty_editor' WHERE role = 'regional_editor'",
+      "DELETE FROM role_permissions WHERE role_id = 'r-hr' OR permission_id = 'p-hr-manage'",
+      "DELETE FROM user_roles WHERE role = 'hr'",
+      "DELETE FROM permissions WHERE id = 'p-hr-manage' OR resource = 'hr'",
+      "DELETE FROM roles WHERE id = 'r-hr' OR name = 'hr'"
+    ];
+    for (const stmt of roleUpdates) {
+      try { await connection.query(stmt); } catch (e) {}
+    }
+
     console.log('[Migration] SUCCESS! radardeskdb database and all tables migrated successfully.');
     return true;
   } catch (error) {

@@ -3,17 +3,17 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { db } from "@/lib/db";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { 
-  Users, 
-  Shield, 
-  Activity, 
-  BarChart, 
-  ShieldAlert, 
-  Search, 
-  Filter, 
-  UserPlus, 
-  Check, 
-  X, 
+import {
+  Users,
+  Shield,
+  Activity,
+  BarChart,
+  ShieldAlert,
+  Search,
+  Filter,
+  UserPlus,
+  Check,
+  X,
   Calendar,
   Mail,
   FileText,
@@ -51,7 +51,7 @@ const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState<
     "requests" | "users" | "roles" | "analytics" | "seo" | "content" | "technical-seo" | "competitors" | "conversions" | "settings"
   >("requests");
-  
+
   // User Directory Filters
   const [userSearch, setUserSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
@@ -64,7 +64,7 @@ const AdminDashboard = () => {
   const [addStaffOpen, setAddStaffOpen] = useState(false);
   const [newStaffName, setNewStaffName] = useState("");
   const [newStaffEmail, setNewStaffEmail] = useState("");
-  const [newStaffRole, setNewStaffRole] = useState("author");
+  const [newStaffRole, setNewStaffRole] = useState("reporter");
   const [addingStaff, setAddingStaff] = useState(false);
 
   // Queries
@@ -162,7 +162,7 @@ const AdminDashboard = () => {
   // Filtered Users
   const filteredUsers = useMemo(() => {
     return users.filter((u: any) => {
-      const matchesSearch = 
+      const matchesSearch =
         (u.display_name || "").toLowerCase().includes(userSearch.toLowerCase()) ||
         (u.email || "").toLowerCase().includes(userSearch.toLowerCase());
       const matchesRole = roleFilter === "all" || u.role === roleFilter;
@@ -193,7 +193,7 @@ const AdminDashboard = () => {
         <main className="flex-1 container py-20 text-center">
           <ShieldAlert className="w-16 h-16 text-destructive mx-auto mb-4" />
           <h1 className="font-heading font-extrabold text-3xl text-foreground mb-4">Access Denied</h1>
-          <p className="text-muted-foreground">This portal is restricted to IT Administrators and Regional Editors.</p>
+          <p className="text-muted-foreground">This portal is restricted to Administrators and Duty Editors.</p>
         </main>
         <Footer />
       </div>
@@ -204,7 +204,7 @@ const AdminDashboard = () => {
     <div className="min-h-screen relative flex flex-col bg-background selection:bg-primary/20">
       <FirebaseBackground />
       <Navbar />
-      
+
       <div className="flex-1 container py-8 flex flex-col md:flex-row gap-8 relative z-10">
         {/* Sidebar */}
         <aside className="w-full md:w-64 shrink-0 flex flex-col gap-2">
@@ -224,32 +224,29 @@ const AdminDashboard = () => {
 
           <button
             onClick={() => setActiveTab("requests")}
-            className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${
-              activeTab === "requests" 
-                ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold" 
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-            }`}
+            className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${activeTab === "requests"
+              ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold"
+              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              }`}
           >
             <span className="flex items-center gap-2.5">
               <ShieldAlert className="w-4 h-4" />
               Access Requests
             </span>
             {roleRequests.length > 0 && (
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                activeTab === "requests" ? "bg-white text-[#20a6eb]" : "bg-[#20a6eb] text-white"
-              }`}>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${activeTab === "requests" ? "bg-white text-[#20a6eb]" : "bg-[#20a6eb] text-white"
+                }`}>
                 {roleRequests.length}
               </span>
             )}
           </button>
-          
+
           <button
             onClick={() => setActiveTab("users")}
-            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${
-              activeTab === "users" 
-                ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold" 
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-            }`}
+            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${activeTab === "users"
+              ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold"
+              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              }`}
           >
             <Users className="w-4 h-4" />
             User Directory ({users.length})
@@ -257,27 +254,25 @@ const AdminDashboard = () => {
 
           <button
             onClick={() => setActiveTab("roles")}
-            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${
-              activeTab === "roles" 
-                ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold" 
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-            }`}
+            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${activeTab === "roles"
+              ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold"
+              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              }`}
           >
             <Shield className="w-4 h-4" />
             Roles & Permissions
           </button>
-          
+
           <div className="text-[10px] font-extrabold uppercase tracking-wider text-muted-foreground px-3 pt-4 pb-1">
             Intelligence & Growth
           </div>
 
           <button
             onClick={() => setActiveTab("analytics")}
-            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${
-              activeTab === "analytics" 
-                ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold" 
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-            }`}
+            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${activeTab === "analytics"
+              ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold"
+              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              }`}
           >
             <BarChart className="w-4 h-4" />
             Web Analytics
@@ -285,11 +280,10 @@ const AdminDashboard = () => {
 
           <button
             onClick={() => setActiveTab("seo")}
-            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${
-              activeTab === "seo" 
-                ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold" 
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-            }`}
+            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${activeTab === "seo"
+              ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold"
+              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              }`}
           >
             <Search className="w-4 h-4" />
             SEO Analytics
@@ -297,11 +291,10 @@ const AdminDashboard = () => {
 
           <button
             onClick={() => setActiveTab("content")}
-            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${
-              activeTab === "content" 
-                ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold" 
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-            }`}
+            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${activeTab === "content"
+              ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold"
+              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              }`}
           >
             <FileText className="w-4 h-4" />
             Content Analytics
@@ -309,11 +302,10 @@ const AdminDashboard = () => {
 
           <button
             onClick={() => setActiveTab("technical-seo")}
-            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${
-              activeTab === "technical-seo" 
-                ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold" 
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-            }`}
+            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${activeTab === "technical-seo"
+              ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold"
+              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              }`}
           >
             <Code2 className="w-4 h-4" />
             Technical SEO
@@ -321,11 +313,10 @@ const AdminDashboard = () => {
 
           <button
             onClick={() => setActiveTab("competitors")}
-            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${
-              activeTab === "competitors" 
-                ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold" 
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-            }`}
+            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${activeTab === "competitors"
+              ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold"
+              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              }`}
           >
             <Radio className="w-4 h-4" />
             Competitor Intelligence
@@ -333,11 +324,10 @@ const AdminDashboard = () => {
 
           <button
             onClick={() => setActiveTab("conversions")}
-            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${
-              activeTab === "conversions" 
-                ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold" 
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-            }`}
+            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${activeTab === "conversions"
+              ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold"
+              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              }`}
           >
             <DollarSign className="w-4 h-4" />
             Conversion Analytics
@@ -349,11 +339,10 @@ const AdminDashboard = () => {
 
           <button
             onClick={() => setActiveTab("settings")}
-            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${
-              activeTab === "settings" 
-                ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold" 
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-            }`}
+            className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl transition-all font-medium text-xs ${activeTab === "settings"
+              ? "bg-[#20a6eb] text-white shadow-md shadow-[#20a6eb]/25 font-bold"
+              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+              }`}
           >
             <SettingsIcon className="w-4 h-4" />
             System & SMTP Settings
@@ -362,7 +351,7 @@ const AdminDashboard = () => {
 
         {/* Main Content Area */}
         <main className="flex-1 min-w-0">
-          
+
           {/* Access Requests Tab */}
           {activeTab === "requests" && (
             <section className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-6">
@@ -461,7 +450,7 @@ const AdminDashboard = () => {
                     <Pagination>
                       <PaginationContent>
                         <PaginationItem>
-                          <PaginationPrevious 
+                          <PaginationPrevious
                             onClick={(e) => { e.preventDefault(); if (requestsPage > 1) setRequestsPage(p => p - 1); }}
                             href="#"
                             className={requestsPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
@@ -473,7 +462,7 @@ const AdminDashboard = () => {
                           </span>
                         </PaginationItem>
                         <PaginationItem>
-                          <PaginationNext 
+                          <PaginationNext
                             onClick={(e) => { e.preventDefault(); if (requestsPage < totalRequestsPages) setRequestsPage(p => p + 1); }}
                             href="#"
                             className={requestsPage === totalRequestsPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
@@ -550,12 +539,10 @@ const AdminDashboard = () => {
                           onChange={(e) => setNewStaffRole(e.target.value)}
                           className="w-full px-3 py-2 bg-muted/40 border border-border rounded-xl outline-none font-semibold text-foreground"
                         >
-                          <option value="author">Staff Writer / Author</option>
-                          <option value="editor">Editor</option>
-                          <option value="regional_editor">Regional Editor</option>
-                          <option value="content_manager">Content Manager</option>
+                          <option value="reporter">Reporter</option>
+                          <option value="editorial_ops">Editorial Ops</option>
+                          <option value="duty_editor">Duty Editor</option>
                           <option value="admin">Administrator</option>
-                          <option value="hr">HR & Recruiting</option>
                         </select>
                       </div>
                       <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
@@ -601,10 +588,9 @@ const AdminDashboard = () => {
                   >
                     <option value="all">All Roles ({users.length})</option>
                     <option value="admin">Administrators</option>
-                    <option value="content_manager">Content Managers</option>
-                    <option value="regional_editor">Regional Editors</option>
-                    <option value="author">Staff Writers</option>
-                    <option value="hr">HR Managers</option>
+                    <option value="editorial_ops">Editorial Ops</option>
+                    <option value="duty_editor">Duty Editors</option>
+                    <option value="reporter">Reporters</option>
                     <option value="user">Standard Users</option>
                   </select>
                 </div>
@@ -648,17 +634,21 @@ const AdminDashboard = () => {
                             </td>
                             <td className="p-4">
                               <select
-                                value={u.role || 'user'}
+                                value={
+                                  u.role === 'author' ? 'reporter' :
+                                    u.role === 'content_manager' ? 'editorial_ops' :
+                                      u.role === 'regional_editor' ? 'duty_editor' :
+                                        (u.role || 'user')
+                                }
                                 onChange={(e) => assignRoleMutation.mutate({ userId: u.id, newRole: e.target.value })}
                                 disabled={assignRoleMutation.isPending}
                                 className="bg-muted/50 border border-border rounded-lg px-2.5 py-1.5 text-xs font-bold text-foreground outline-none focus:ring-1 focus:ring-[#20a6eb] cursor-pointer"
                               >
                                 <option value="user">User</option>
-                                <option value="author">Staff Writer</option>
-                                <option value="content_manager">Content Manager</option>
-                                <option value="regional_editor">Regional Editor</option>
+                                <option value="reporter">Reporter</option>
+                                <option value="editorial_ops">Editorial Ops</option>
+                                <option value="duty_editor">Duty Editor</option>
                                 <option value="admin">Administrator</option>
-                                <option value="hr">HR & Recruiting</option>
                               </select>
                             </td>
                           </tr>
@@ -673,7 +663,7 @@ const AdminDashboard = () => {
                     <Pagination>
                       <PaginationContent>
                         <PaginationItem>
-                          <PaginationPrevious 
+                          <PaginationPrevious
                             onClick={(e) => { e.preventDefault(); if (usersPage > 1) setUsersPage(p => p - 1); }}
                             href="#"
                             className={usersPage === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
@@ -685,7 +675,7 @@ const AdminDashboard = () => {
                           </span>
                         </PaginationItem>
                         <PaginationItem>
-                          <PaginationNext 
+                          <PaginationNext
                             onClick={(e) => { e.preventDefault(); if (usersPage < totalUsersPages) setUsersPage(p => p + 1); }}
                             href="#"
                             className={usersPage === totalUsersPages ? "pointer-events-none opacity-50" : "cursor-pointer"}

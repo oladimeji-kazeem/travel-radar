@@ -1,17 +1,17 @@
 import { useState, useEffect } from "react";
-import { 
-  Mail, 
-  ShieldCheck, 
-  Key, 
-  Send, 
-  Save, 
-  Eye, 
-  EyeOff, 
-  CheckCircle2, 
-  AlertCircle, 
-  RefreshCw, 
-  Server, 
-  Sliders, 
+import {
+  Mail,
+  ShieldCheck,
+  Key,
+  Send,
+  Save,
+  Eye,
+  EyeOff,
+  CheckCircle2,
+  AlertCircle,
+  RefreshCw,
+  Server,
+  Sliders,
   Building2,
   FileCheck2,
   Lock,
@@ -52,7 +52,7 @@ export const AdminSettings = () => {
     sso_microsoft_client_id: "travelradar-radardesk-msal-app",
     sso_microsoft_client_secret: "••••••••••••••••",
     sso_microsoft_allowed_domains: "travelradar.aero, radardesk.travelradar.aero",
-    sso_microsoft_default_role: "author",
+    sso_microsoft_default_role: "reporter",
 
     // WordPress Integration
     wp_url: "https://travelradar.aero",
@@ -292,11 +292,10 @@ export const AdminSettings = () => {
       <div className="flex gap-2 border-b border-border pb-2">
         <button
           onClick={() => setActiveSubTab("smtp")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
-            activeSubTab === "smtp"
-              ? "bg-[#20a6eb] text-white shadow-sm"
-              : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-          }`}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${activeSubTab === "smtp"
+            ? "bg-[#20a6eb] text-white shadow-sm"
+            : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
         >
           <Mail className="w-4 h-4" />
           <span>Email & SMTP (Office 365)</span>
@@ -304,11 +303,10 @@ export const AdminSettings = () => {
 
         <button
           onClick={() => setActiveSubTab("sso")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
-            activeSubTab === "sso"
-              ? "bg-[#20a6eb] text-white shadow-sm"
-              : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-          }`}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${activeSubTab === "sso"
+            ? "bg-[#20a6eb] text-white shadow-sm"
+            : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
         >
           <Building2 className="w-4 h-4" />
           <span>Microsoft 365 SSO</span>
@@ -316,11 +314,10 @@ export const AdminSettings = () => {
 
         <button
           onClick={() => setActiveSubTab("wordpress")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
-            activeSubTab === "wordpress"
-              ? "bg-[#20a6eb] text-white shadow-sm"
-              : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-          }`}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${activeSubTab === "wordpress"
+            ? "bg-[#20a6eb] text-white shadow-sm"
+            : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
         >
           <Globe className="w-4 h-4" />
           <span>WordPress Integration</span>
@@ -328,11 +325,10 @@ export const AdminSettings = () => {
 
         <button
           onClick={() => setActiveSubTab("general")}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${
-            activeSubTab === "general"
-              ? "bg-[#20a6eb] text-white shadow-sm"
-              : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-          }`}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-xs transition-all ${activeSubTab === "general"
+            ? "bg-[#20a6eb] text-white shadow-sm"
+            : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
         >
           <FileCheck2 className="w-4 h-4" />
           <span>Editorial Policies</span>
@@ -476,7 +472,7 @@ export const AdminSettings = () => {
                 {/* Workflow Triggers */}
                 <div className="pt-2 border-t border-border space-y-2">
                   <span className="text-xs font-bold text-foreground block">Automated Email Triggers</span>
-                  
+
                   <label className="flex items-center gap-2.5 text-xs text-muted-foreground cursor-pointer hover:text-foreground">
                     <input
                       type="checkbox"
@@ -559,10 +555,10 @@ export const AdminSettings = () => {
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-lg bg-white p-1.5 flex items-center justify-center shadow-sm">
                 <svg className="w-full h-full" viewBox="0 0 23 23">
-                  <rect x="1" y="1" width="10" height="10" fill="#f25022"/>
-                  <rect x="12" y="1" width="10" height="10" fill="#7fba00"/>
-                  <rect x="1" y="12" width="10" height="10" fill="#00a4ef"/>
-                  <rect x="12" y="12" width="10" height="10" fill="#ffb900"/>
+                  <rect x="1" y="1" width="10" height="10" fill="#f25022" />
+                  <rect x="12" y="1" width="10" height="10" fill="#7fba00" />
+                  <rect x="1" y="12" width="10" height="10" fill="#00a4ef" />
+                  <rect x="12" y="12" width="10" height="10" fill="#ffb900" />
                 </svg>
               </div>
               <div>
@@ -656,9 +652,9 @@ export const AdminSettings = () => {
                     onChange={(e) => setSettings({ ...settings, sso_microsoft_default_role: e.target.value })}
                     className="w-full px-3.5 py-2.5 bg-muted/60 border border-border rounded-xl text-xs font-medium outline-none focus:ring-2 focus:ring-[#20a6eb]/30 capitalize"
                   >
-                    <option value="author">Staff Writer / Author</option>
-                    <option value="regional_editor">Regional Editor</option>
-                    <option value="content_manager">Content Manager</option>
+                    <option value="reporter">Reporter</option>
+                    <option value="duty_editor">Duty Editor</option>
+                    <option value="editorial_ops">Editorial Ops</option>
                     <option value="user">Standard User (Pending Approval)</option>
                   </select>
                 </div>
@@ -767,13 +763,12 @@ export const AdminSettings = () => {
       {activeSubTab === "wordpress" && (
         <div className="space-y-6">
           {/* Status Box */}
-          <div className={`p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 border ${
-            wpStatus?.connected
-              ? "bg-emerald-500/10 border-emerald-500/20"
-              : wpStatus && !wpStatus.connected
+          <div className={`p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 border ${wpStatus?.connected
+            ? "bg-emerald-500/10 border-emerald-500/20"
+            : wpStatus && !wpStatus.connected
               ? "bg-rose-500/10 border-rose-500/20"
               : "bg-[#20a6eb]/10 border-[#20a6eb]/20"
-          }`}>
+            }`}>
             <div className="flex items-center gap-3">
               {wpStatus?.connected ? (
                 <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
@@ -787,25 +782,24 @@ export const AdminSettings = () => {
                   {wpStatus?.connected
                     ? "WordPress Live Publishing Connected"
                     : wpStatus && !wpStatus.connected
-                    ? "WordPress Connection Error"
-                    : "WordPress Publishing Service"}
+                      ? "WordPress Connection Error"
+                      : "WordPress Publishing Service"}
                 </h4>
                 <p className="text-xs text-muted-foreground">
                   {wpStatus?.connected
                     ? `Live site: ${wpStatus.siteUrl || settings.wp_url} — Connected as ${settings.wp_username} (${wpStatus.siteName || "Travel Radar - Aviation News"}). Admin privileges verified.`
                     : wpStatus && !wpStatus.connected
-                    ? `Authentication failed: ${wpStatus.error || "Please verify credentials and server reachability"}`
-                    : `Sync approved articles directly to ${settings.wp_url} with Yoast SEO metadata and category taxonomy.`}
+                      ? `Authentication failed: ${wpStatus.error || "Please verify credentials and server reachability"}`
+                      : `Sync approved articles directly to ${settings.wp_url} with Yoast SEO metadata and category taxonomy.`}
                 </p>
               </div>
             </div>
-            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${
-              wpStatus?.connected
-                ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
-                : wpStatus && !wpStatus.connected
+            <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${wpStatus?.connected
+              ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
+              : wpStatus && !wpStatus.connected
                 ? "bg-rose-500/20 text-rose-600 dark:text-rose-400 border-rose-500/30"
                 : "bg-[#20a6eb]/20 text-[#20a6eb] border-[#20a6eb]/30"
-            }`}>
+              }`}>
               {wpStatus?.connected ? "Active & Verified" : wpStatus && !wpStatus.connected ? "Connection Failed" : "Configured"}
             </span>
           </div>

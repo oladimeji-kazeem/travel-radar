@@ -4,6 +4,19 @@ import { db } from "@/lib/db";
 import { toast } from "sonner";
 import { ShieldCheck, Plus, Trash2, KeyRound } from "lucide-react";
 
+const ROLE_DISPLAY_NAMES: Record<string, string> = {
+  admin: "Admin",
+  reporter: "Reporter",
+  author: "Reporter",
+  editorial_ops: "Editorial Ops",
+  content_manager: "Editorial Ops",
+  duty_editor: "Duty Editor",
+  regional_editor: "Duty Editor",
+};
+
+const formatRoleLabel = (name: string) =>
+  ROLE_DISPLAY_NAMES[name?.toLowerCase()] || name.replace(/_/g, " ");
+
 export const RolesManager = () => {
   const queryClient = useQueryClient();
   const [newRoleName, setNewRoleName] = useState("");
@@ -14,7 +27,7 @@ export const RolesManager = () => {
     queryFn: async () => {
       const { data, error } = await db.from('roles').select('*').order('name');
       if (error) throw error;
-      return data || [];
+      return (data || []).filter((r: any) => r.name?.toLowerCase() !== 'hr');
     }
   });
 
@@ -23,7 +36,7 @@ export const RolesManager = () => {
     queryFn: async () => {
       const { data, error } = await db.from('permissions').select('*').order('resource');
       if (error) throw error;
-      return data || [];
+      return (data || []).filter((p: any) => p.resource?.toLowerCase() !== 'hr');
     }
   });
 
@@ -141,7 +154,7 @@ export const RolesManager = () => {
                 {roles?.map(role => (
                   <th key={role.id} className="text-center p-5 font-heading font-semibold text-foreground uppercase tracking-wider text-xs border-l border-border/30 min-w-[140px]">
                     <div className="flex flex-col items-center gap-2">
-                      <span className="capitalize">{role.name.replace('_', ' ')}</span>
+                      <span className="capitalize">{formatRoleLabel(role.name)}</span>
                       {role.name !== 'admin' && (
                         <button 
                           onClick={() => {

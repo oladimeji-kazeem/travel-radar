@@ -500,7 +500,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
       article_id: articleId,
       author_id: user?.id || "editor-guest",
       author_name: user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Editor",
-      author_role: isAdmin ? "Administrator" : isRegionalEditor ? "Regional Editor" : isContentManager ? "Content Manager" : isEditor ? "Editor" : "Writer",
+      author_role: isAdmin ? "Administrator" : isRegionalEditor ? "Duty Editor" : isContentManager ? "Editorial Ops" : isEditor ? "Duty Editor" : "Reporter",
       selected_text: floatingCommentSelection.text,
       content: floatingCommentText.trim(),
       category: floatingCommentCategory,
@@ -671,6 +671,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
 
   // An editor, regional editor, content manager, or admin has publishing capability
   const canPublish = isAdmin || isContentManager || isRegionalEditor || isEditor;
+  const isAlreadyPublished = article?.status === 'published' || Boolean(article?.is_published);
 
   const { data: categories } = useQuery({
     queryKey: ["categories"],
@@ -709,14 +710,28 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
     }
   }, [title, article]);
 
-  // Dynamic metrics
-  const wordCount = useMemo(() => {
-    const text = content.replace(/<[^>]*>/g, ' ').trim();
-    if (!text) return 0;
-    return text.split(/\s+/).filter(Boolean).length;
-  }, [content]);
+  // Dynamic metrics — strip HTML tags AND decode &nbsp;/entities so pasted Word/Google Docs text counts accurately
+  const [editorTextVersion, setEditorTextVersion] = useState(0);
 
-  const readingTime = Math.max(1, Math.ceil(wordCount / 200));
+  const wordCount = useMemo(() => {
+    const quill = quillRef.current?.getEditor?.();
+    const rawText = quill
+      ? quill.getText()
+      : content
+          .replace(/<[^>]*>/g, ' ')
+          .replace(/&nbsp;|&#160;/gi, ' ')
+          .replace(/&[a-z0-9#]+;/gi, ' ');
+    const cleaned = rawText.replace(/\u00A0/g, ' ').trim();
+    if (!cleaned) return 0;
+    return cleaned.split(/\s+/).filter(Boolean).length;
+  }, [content, editorTextVersion]);
+
+  const readingTime = wordCount === 0 ? 0 : Math.max(1, Math.ceil(wordCount / 200));
+
+  const handleQuillChange = (value: string) => {
+    setContent(value);
+    setEditorTextVersion((v) => v + 1);
+  };
 
   // In-article web image insertion
   const handleInsertBodyImage = () => {
@@ -741,6 +756,8 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
 
       quill.clipboard.dangerouslyPasteHTML(range.index, html);
       quill.setSelection(range.index + 2, 0);
+      setContent(quill.root.innerHTML);
+      setEditorTextVersion((v) => v + 1);
       toast.success("Image embedded into article body!");
     }
 
@@ -1230,99 +1247,93 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
       {/* Top Navigation & Status Bar */}
-      <header className="sticky top-0 z-40 bg-card/90 backdrop-blur-xl border-b border-border px-4 py-3">
-        <div className="container max-w-7xl flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={onClose}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-muted text-muted-foreground hover:text-foreground transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" /> Back
-            </button>
-            <div className="hidden sm:flex items-center gap-2">
-              <span className="font-heading font-extrabold text-sm text-foreground">RadarDesk</span>
-              <span className="text-muted-foreground">/</span>
-              <span className="text-xs text-muted-foreground truncate max-w-[200px]">
-                {title || "New Story"}
-              </span>
-            </div>
-            <Badge variant="outline" className="text-[11px] font-semibold border-border">
-              {wordCount} words • {readingTime} min
-            </Badge>
-          </div>
-
-          {/* View Mode Switcher */}
-          <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl border border-border">
-            <button
-              onClick={() => setViewMode("edit")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                viewMode === "edit"
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>Canvas</span>
-            </button>
-            <button
-              onClick={() => setViewMode("split")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                viewMode === "split"
-                  ? "bg-background text-[#20a6eb] shadow-sm font-bold"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Columns className="w-3.5 h-3.5" />
-              <span>Split Canvas</span>
-            </button>
-            <button
-              onClick={() => setViewMode("preview")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                viewMode === "preview"
-                  ? "bg-background text-[#20a6eb] shadow-sm font-bold"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Full Preview</span>
-            </button>
-          </div>
-
-          {/* Actions & Handbook Toggle */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowHandbook(!showHandbook)}
-              className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-all ${
-                showHandbook
-                  ? "bg-[#20a6eb]/15 border-[#20a6eb] text-[#20a6eb]"
-                  : "bg-muted/60 border-border text-muted-foreground hover:text-foreground"
-              }`}
-              title="Toggle Editorial Handbook & AP Style"
-            >
-              <BookOpen className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">RadarDesk AP Style</span>
-            </button>
-
-            {/* Editorial Feedback Drawer Toggle */}
-            <button
-              type="button"
-              onClick={() => setShowCommentsSidebar(!showCommentsSidebar)}
-              className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-all ${
-                showCommentsSidebar
-                  ? "bg-amber-500/15 border-amber-500 text-amber-600 dark:text-amber-400 font-bold"
-                  : "bg-muted/60 border-border text-muted-foreground hover:text-foreground"
-              }`}
-              title="Editorial Feedback & Inline Comments"
-            >
-              <MessageSquare className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Feedback</span>
-              {openCommentsCount > 0 && (
-                <span className="px-1.5 py-0.2 bg-amber-500 text-white text-[10px] font-extrabold rounded-full">
-                  {openCommentsCount}
+      <header className="sticky top-0 z-40 bg-card/90 backdrop-blur-xl border-b border-border px-4 py-2.5">
+        <div className="container max-w-7xl flex flex-col gap-2.5">
+          {/* Row 1: Navigation, View Mode Switcher & Editorial Tools (AP Style & Feedback) */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={onClose}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-muted text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Back
+              </button>
+              <div className="hidden sm:flex items-center gap-2">
+                <span className="font-heading font-extrabold text-sm text-foreground">RadarDesk</span>
+                <span className="text-muted-foreground">/</span>
+                <span className="text-xs text-muted-foreground truncate max-w-[200px]">
+                  {title || "New Story"}
                 </span>
-              )}
-            </button>
+              </div>
+              <Badge variant="outline" className="text-[11px] font-semibold border-border">
+                {wordCount} words • {readingTime} min
+              </Badge>
+            </div>
 
+            <div className="flex flex-wrap items-center gap-2">
+              {/* View Mode Switcher (Canvas & Preview Article) */}
+              <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl border border-border">
+                <button
+                  onClick={() => setViewMode("edit")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    viewMode === "edit"
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Canvas</span>
+                </button>
+                <button
+                  onClick={() => setViewMode("preview")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    viewMode === "preview"
+                      ? "bg-background text-[#20a6eb] shadow-sm font-bold"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Preview Article</span>
+                </button>
+              </div>
+
+              {/* Editorial Handbook & Feedback Toggles */}
+              <button
+                onClick={() => setShowHandbook(!showHandbook)}
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-all ${
+                  showHandbook
+                    ? "bg-[#20a6eb]/15 border-[#20a6eb] text-[#20a6eb]"
+                    : "bg-muted/60 border-border text-muted-foreground hover:text-foreground"
+                }`}
+                title="Toggle Editorial Handbook & AP Style"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>RadarDesk AP Style</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowCommentsSidebar(!showCommentsSidebar)}
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-all ${
+                  showCommentsSidebar
+                    ? "bg-amber-500/15 border-amber-500 text-amber-600 dark:text-amber-400 font-bold"
+                    : "bg-muted/60 border-border text-muted-foreground hover:text-foreground"
+                }`}
+                title="Editorial Feedback & Inline Comments"
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span>Feedback</span>
+                {openCommentsCount > 0 && (
+                  <span className="px-1.5 py-0.2 bg-amber-500 text-white text-[10px] font-extrabold rounded-full">
+                    {openCommentsCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Row 2: Publishing & Workflow Action Buttons */}
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-border/60">
             {/* Reject Button for Reviewers */}
             {article?.status === 'pending' && canPublish && (
               <button
@@ -1341,7 +1352,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-muted text-foreground text-xs font-semibold rounded-lg hover:bg-muted/80 transition-colors disabled:opacity-50"
             >
               <Save className="w-3.5 h-3.5" />
-              <span>Save Draft</span>
+              <span>{isAlreadyPublished ? "Revert & Save as Draft" : "Save Draft"}</span>
             </button>
 
             {/* Submit for Review (Authors & Editors) */}
@@ -1351,10 +1362,10 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#20a6eb]/10 text-[#20a6eb] hover:bg-[#20a6eb]/20 text-xs font-bold rounded-lg transition-colors disabled:opacity-50"
             >
               <Send className="w-3.5 h-3.5" />
-              <span>Submit for Review</span>
+              <span>{isAlreadyPublished ? "Revert & Set Back to Pending Review" : "Submit for Review"}</span>
             </button>
 
-            {/* View Live on WordPress Button */}
+            {/* View Live on Website Button */}
             {(liveWpUrl || article?.wp_post_url) && (
               <a
                 href={liveWpUrl || article?.wp_post_url}
@@ -1364,30 +1375,30 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                 title="View live post on travelradar.aero"
               >
                 <Globe className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Live on WP</span>
+                <span>Live on Website</span>
                 <ExternalLink className="w-3 h-3 opacity-70" />
               </a>
             )}
 
-            {/* Manual Push to WordPress */}
+            {/* Manual Push / Sync to Website */}
             {article?.id && canPublish && (
               <button
                 type="button"
                 onClick={handleManualWpSync}
                 disabled={syncingWp || saving}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-muted text-foreground hover:bg-muted/80 text-xs font-semibold rounded-lg border border-border transition-colors disabled:opacity-50"
-                title="Push current article directly to WordPress"
+                title="Sync and update the public article on travelradar.aero"
               >
                 {syncingWp ? (
                   <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#20a6eb]" />
                 ) : (
                   <Globe className="w-3.5 h-3.5 text-[#20a6eb]" />
                 )}
-                <span className="hidden lg:inline">{liveWpId || article?.wp_post_id ? "Sync WP" : "Push WP"}</span>
+                <span>Sync &amp; Update Public Article</span>
               </button>
             )}
 
-            {/* Publish Immediately (if Authorized) */}
+            {/* Publish Live to Website / Publish Changes (if Authorized) */}
             {canPublish && (
               <button
                 onClick={() => handleSaveAction('published')}
@@ -1395,7 +1406,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                 className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-[#20a6eb] text-white text-xs font-bold rounded-lg hover:bg-[#20a6eb]/90 transition-all shadow-sm shadow-[#20a6eb]/25 disabled:opacity-50"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Publish Live</span>
+                <span>{isAlreadyPublished ? "Publish Changes" : "Publish Live to Website"}</span>
               </button>
             )}
           </div>
@@ -1491,7 +1502,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                       </button>
                     </div>
                     <div 
-                      className="relative bg-background rounded-xl overflow-hidden border border-border focus-within:border-[#20a6eb] focus-within:ring-2 focus-within:ring-[#20a6eb]/20 transition-all shadow-sm"
+                      className="relative bg-background rounded-xl border border-border focus-within:border-[#20a6eb] focus-within:ring-2 focus-within:ring-[#20a6eb]/20 transition-all shadow-sm"
                       onMouseMove={handleEditorMouseMove}
                       onMouseUp={handleEditorMouseUp}
                       onClick={handleEditorClick}
@@ -1500,7 +1511,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                         ref={quillRef}
                         theme="snow"
                         value={content}
-                        onChange={setContent}
+                        onChange={handleQuillChange}
                         modules={modules}
                         formats={formats}
                         className="min-h-[500px] flex flex-col"
@@ -1608,7 +1619,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                         <ImageIcon className="w-4 h-4 text-[#20a6eb]" />
                         <span className="text-sm font-bold text-foreground">Featured Cover Image (Web URL)</span>
                       </div>
-                      <span className="text-xs text-muted-foreground">Direct URL parsing saves server space</span>
+                      <span className="text-xs text-muted-foreground">Paste the URL of any image address for your feature image. This saves server space.</span>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1736,7 +1747,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                     </div>
 
                     <div 
-                      className="relative bg-background rounded-2xl overflow-hidden border border-border focus-within:border-[#20a6eb] focus-within:ring-2 focus-within:ring-[#20a6eb]/20 transition-all shadow-sm"
+                      className="relative bg-background rounded-2xl border border-border focus-within:border-[#20a6eb] focus-within:ring-2 focus-within:ring-[#20a6eb]/20 transition-all shadow-sm"
                       onMouseMove={handleEditorMouseMove}
                       onMouseUp={handleEditorMouseUp}
                       onClick={handleEditorClick}
@@ -1745,7 +1756,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                         ref={quillRef}
                         theme="snow"
                         value={content}
-                        onChange={setContent}
+                        onChange={handleQuillChange}
                         modules={modules}
                         formats={formats}
                         className="min-h-[540px] flex flex-col"
@@ -1832,20 +1843,20 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                     <div className="text-xs text-muted-foreground">
                       Status: <strong className="text-foreground uppercase">{article?.status || "New Draft"}</strong>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         onClick={() => handleSaveAction('draft')}
                         disabled={saving}
                         className="px-4 py-2 bg-muted hover:bg-muted/80 text-foreground text-xs font-semibold rounded-xl transition-colors"
                       >
-                        Save Draft
+                        {isAlreadyPublished ? "Revert & Save as Draft" : "Save Draft"}
                       </button>
                       <button
                         onClick={() => handleSaveAction('pending')}
                         disabled={saving}
                         className="px-4 py-2 bg-[#20a6eb]/10 hover:bg-[#20a6eb]/20 text-[#20a6eb] text-xs font-bold rounded-xl transition-colors"
                       >
-                        Submit for Editorial Review
+                        {isAlreadyPublished ? "Revert & Set Back to Pending Review" : "Submit for Editorial Review"}
                       </button>
                       {canPublish && (
                         <button
@@ -1853,7 +1864,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                           disabled={saving}
                           className="px-5 py-2 bg-[#20a6eb] hover:bg-[#20a6eb]/90 text-white text-xs font-bold rounded-xl transition-all shadow-sm shadow-[#20a6eb]/25"
                         >
-                          Publish Live
+                          {isAlreadyPublished ? "Publish Changes" : "Publish Live to Website"}
                         </button>
                       )}
                     </div>

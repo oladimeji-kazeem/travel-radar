@@ -12,7 +12,6 @@ import AdminDashboard from "./pages/admin/AdminDashboard.tsx";
 import CMSDashboard from "./pages/cms/CMSDashboard.tsx";
 import CMSAccessRequest from "./pages/cms/CMSAccessRequest.tsx";
 import Profile from "./pages/Profile.tsx";
-import HRDashboard from "./pages/hr/HRDashboard.tsx";
 import Unauthorized from "./pages/Unauthorized.tsx";
 import { InternalRoute } from "./components/InternalRoute.tsx";
 
@@ -86,7 +85,7 @@ const App = () => (
               <Route path="/cms-request" element={<AuthRoute><CMSAccessRequest /></AuthRoute>} />
               <Route path="/profile" element={<AuthRoute><Profile /></AuthRoute>} />
               <Route path="/admin" element={<InternalRoute><AdminDashboard /></InternalRoute>} />
-              <Route path="/hr" element={<InternalRoute><HRDashboard /></InternalRoute>} />
+              <Route path="/hr" element={<Navigate to="/cms" replace />} />
               <Route path="/unauthorized" element={<Unauthorized />} />
 
               {/* Stripped public routes - permanently redirect to internal CMS to avoid SEO collision */}
