@@ -248,13 +248,19 @@ export async function findWordPressAuthorId(authorEmail, authorName, configOverr
       }
     }
 
-    // 2. Exact display_name or username match
+    // 2. Exact display_name, username, or normalized username (e.g. "luke willmoth" -> "luke.willmoth")
     if (nameNorm) {
+      const nameDot = nameNorm.replace(/\s+/g, '.');
       const byName = wpUsersCache.users.find(
-        u => (u.display_name && u.display_name === nameNorm) || (u.username && u.username === nameNorm)
+        u => (u.display_name && u.display_name === nameNorm) ||
+             (u.username && (
+               u.username === nameNorm ||
+               u.username === nameDot ||
+               u.username.replace(/[._-]+/g, ' ').trim() === nameNorm
+             ))
       );
       if (byName) {
-        console.log(`[WordPress] Matched author name "${rawName}" -> WP user_id #${byName.user_id}`);
+        console.log(`[WordPress] Matched author name "${rawName}" -> WP user_id #${byName.user_id} (${byName.display_name})`);
         return byName.user_id;
       }
     }
@@ -447,6 +453,11 @@ export function transformBodyCaptionsForWordPress(html = '') {
 
   let transformed = html;
 
+  // 0. Replace non-breaking spaces (&nbsp; / \u00A0) with normal spaces so WordPress wraps lines naturally
+  //    (Quill 2 / Google Docs / Word pastes often turn every space into &nbsp;, causing random broken lines)
+  transformed = transformed
+    .replace(/&nbsp;|&#160;|\u00A0/gi, ' ');
+
   // 1. Convert <figure>...<img ...>...<figcaption>...</figcaption></figure> into WP [caption]
   transformed = transformed.replace(
     /<figure[^>]*>[\s\S]*?(<img\b[^>]*>)[\s\S]*?<figcaption[^>]*>([\s\S]*?)<\/figcaption>[\s\S]*?<\/figure>/gi,
@@ -475,6 +486,9 @@ export function transformBodyCaptionsForWordPress(html = '') {
       return buildWpCaption(imgTag, trimmedInner, align);
     }
   );
+
+  // 3. Remove empty spacer paragraphs (<p></p>, <p><br></p>, <p>  </p>) that create random blank line breaks
+  transformed = transformed.replace(/<p[^>]*>\s*(?:<br\s*\/?>\s*)*<\/p>/gi, '');
 
   return transformed;
 }

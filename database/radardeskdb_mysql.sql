@@ -10,8 +10,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ------------------------------------------------------------------------
 -- Table: categories
 -- ------------------------------------------------------------------------
-DROP TABLE IF EXISTS `categories`;
-CREATE TABLE `categories` (
+CREATE TABLE IF NOT EXISTS `categories` (
   `id` VARCHAR(64) NOT NULL,
   `name` VARCHAR(191) NOT NULL,
   `slug` VARCHAR(191) NOT NULL,
@@ -26,8 +25,7 @@ CREATE TABLE `categories` (
 -- ------------------------------------------------------------------------
 -- Table: profiles
 -- ------------------------------------------------------------------------
-DROP TABLE IF EXISTS `profiles`;
-CREATE TABLE `profiles` (
+CREATE TABLE IF NOT EXISTS `profiles` (
   `id` VARCHAR(64) NOT NULL,
   `user_id` VARCHAR(128) NOT NULL,
   `display_name` VARCHAR(191) DEFAULT NULL,
@@ -43,8 +41,7 @@ CREATE TABLE `profiles` (
 -- ------------------------------------------------------------------------
 -- Table: roles
 -- ------------------------------------------------------------------------
-DROP TABLE IF EXISTS `roles`;
-CREATE TABLE `roles` (
+CREATE TABLE IF NOT EXISTS `roles` (
   `id` VARCHAR(64) NOT NULL,
   `name` VARCHAR(64) NOT NULL,
   `description` VARCHAR(255) DEFAULT NULL,
@@ -56,8 +53,7 @@ CREATE TABLE `roles` (
 -- ------------------------------------------------------------------------
 -- Table: user_roles
 -- ------------------------------------------------------------------------
-DROP TABLE IF EXISTS `user_roles`;
-CREATE TABLE `user_roles` (
+CREATE TABLE IF NOT EXISTS `user_roles` (
   `id` VARCHAR(64) NOT NULL,
   `user_id` VARCHAR(128) NOT NULL,
   `role` VARCHAR(64) NOT NULL,
@@ -70,8 +66,7 @@ CREATE TABLE `user_roles` (
 -- ------------------------------------------------------------------------
 -- Table: role_requests
 -- ------------------------------------------------------------------------
-DROP TABLE IF EXISTS `role_requests`;
-CREATE TABLE `role_requests` (
+CREATE TABLE IF NOT EXISTS `role_requests` (
   `id` VARCHAR(64) NOT NULL,
   `user_id` VARCHAR(128) NOT NULL,
   `role` VARCHAR(64) NOT NULL,
@@ -87,8 +82,7 @@ CREATE TABLE `role_requests` (
 -- ------------------------------------------------------------------------
 -- Table: permissions & role_permissions
 -- ------------------------------------------------------------------------
-DROP TABLE IF EXISTS `permissions`;
-CREATE TABLE `permissions` (
+CREATE TABLE IF NOT EXISTS `permissions` (
   `id` VARCHAR(64) NOT NULL,
   `resource` VARCHAR(64) NOT NULL,
   `action` VARCHAR(64) NOT NULL,
@@ -99,8 +93,7 @@ CREATE TABLE `permissions` (
   KEY `idx_permissions_resource` (`resource`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `role_permissions`;
-CREATE TABLE `role_permissions` (
+CREATE TABLE IF NOT EXISTS `role_permissions` (
   `id` VARCHAR(64) NOT NULL,
   `role_id` VARCHAR(64) NOT NULL,
   `permission_id` VARCHAR(64) NOT NULL,
@@ -113,8 +106,7 @@ CREATE TABLE `role_permissions` (
 -- ------------------------------------------------------------------------
 -- Table: topics (Editorial Assignment Pool)
 -- ------------------------------------------------------------------------
-DROP TABLE IF EXISTS `topics`;
-CREATE TABLE `topics` (
+CREATE TABLE IF NOT EXISTS `topics` (
   `id` VARCHAR(64) NOT NULL,
   `title` VARCHAR(255) NOT NULL,
   `description` TEXT DEFAULT NULL,
@@ -135,8 +127,7 @@ CREATE TABLE `topics` (
 -- ------------------------------------------------------------------------
 -- Table: articles
 -- ------------------------------------------------------------------------
-DROP TABLE IF EXISTS `articles`;
-CREATE TABLE `articles` (
+CREATE TABLE IF NOT EXISTS `articles` (
   `id` VARCHAR(64) NOT NULL,
   `title` VARCHAR(255) NOT NULL,
   `slug` VARCHAR(255) NOT NULL,
@@ -172,8 +163,7 @@ CREATE TABLE `articles` (
 -- ------------------------------------------------------------------------
 -- Table: comments
 -- ------------------------------------------------------------------------
-DROP TABLE IF EXISTS `comments`;
-CREATE TABLE `comments` (
+CREATE TABLE IF NOT EXISTS `comments` (
   `id` VARCHAR(64) NOT NULL,
   `article_id` VARCHAR(64) NOT NULL,
   `user_id` VARCHAR(128) NOT NULL,
@@ -188,8 +178,7 @@ CREATE TABLE `comments` (
 -- ------------------------------------------------------------------------
 -- Table: editorial_comments (Google Docs Style Inline & Draft Comments)
 -- ------------------------------------------------------------------------
-DROP TABLE IF EXISTS `editorial_comments`;
-CREATE TABLE `editorial_comments` (
+CREATE TABLE IF NOT EXISTS `editorial_comments` (
   `id` VARCHAR(64) NOT NULL,
   `article_id` VARCHAR(64) NOT NULL,
   `author_id` VARCHAR(128) NOT NULL,
@@ -211,8 +200,7 @@ CREATE TABLE `editorial_comments` (
 -- ------------------------------------------------------------------------
 -- Table: editorial_handbooks
 -- ------------------------------------------------------------------------
-DROP TABLE IF EXISTS `editorial_handbooks`;
-CREATE TABLE `editorial_handbooks` (
+CREATE TABLE IF NOT EXISTS `editorial_handbooks` (
   `id` VARCHAR(64) NOT NULL,
   `slug` VARCHAR(64) NOT NULL,
   `title` VARCHAR(191) NOT NULL,
@@ -229,8 +217,7 @@ CREATE TABLE `editorial_handbooks` (
 -- ------------------------------------------------------------------------
 -- Table: bookmarks
 -- ------------------------------------------------------------------------
-DROP TABLE IF EXISTS `bookmarks`;
-CREATE TABLE `bookmarks` (
+CREATE TABLE IF NOT EXISTS `bookmarks` (
   `id` VARCHAR(64) NOT NULL,
   `user_id` VARCHAR(128) NOT NULL,
   `article_id` VARCHAR(64) NOT NULL,
@@ -243,8 +230,7 @@ CREATE TABLE `bookmarks` (
 -- ------------------------------------------------------------------------
 -- Table: analytics_events
 -- ------------------------------------------------------------------------
-DROP TABLE IF EXISTS `analytics_events`;
-CREATE TABLE `analytics_events` (
+CREATE TABLE IF NOT EXISTS `analytics_events` (
   `id` VARCHAR(64) NOT NULL,
   `event_type` VARCHAR(64) NOT NULL DEFAULT 'page_view',
   `page_path` VARCHAR(255) DEFAULT NULL,
@@ -264,8 +250,7 @@ CREATE TABLE `analytics_events` (
 -- ------------------------------------------------------------------------
 -- Table: job_postings & job_applications (HR Management)
 -- ------------------------------------------------------------------------
-DROP TABLE IF EXISTS `job_postings`;
-CREATE TABLE `job_postings` (
+CREATE TABLE IF NOT EXISTS `job_postings` (
   `id` VARCHAR(64) NOT NULL,
   `title` VARCHAR(191) NOT NULL,
   `department` VARCHAR(128) NOT NULL,
@@ -279,8 +264,7 @@ CREATE TABLE `job_postings` (
   KEY `idx_job_postings_status` (`status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `job_applications`;
-CREATE TABLE `job_applications` (
+CREATE TABLE IF NOT EXISTS `job_applications` (
   `id` VARCHAR(64) NOT NULL,
   `job_id` VARCHAR(64) NOT NULL,
   `candidate_name` VARCHAR(191) NOT NULL,
@@ -296,8 +280,7 @@ CREATE TABLE `job_applications` (
 -- ------------------------------------------------------------------------
 -- Table: system_settings (Configuration for SMTP, Office 365, SSO & Portal)
 -- ------------------------------------------------------------------------
-DROP TABLE IF EXISTS `system_settings`;
-CREATE TABLE `system_settings` (
+CREATE TABLE IF NOT EXISTS `system_settings` (
   `setting_key` VARCHAR(100) NOT NULL,
   `setting_value` TEXT NOT NULL,
   `category` VARCHAR(50) NOT NULL DEFAULT 'general',
@@ -310,8 +293,7 @@ CREATE TABLE `system_settings` (
 -- ------------------------------------------------------------------------
 -- Analytics Modules: SEO, Content, Technical SEO, Competitors, Conversions
 -- ------------------------------------------------------------------------
-DROP TABLE IF EXISTS `analytics_seo_metrics`;
-CREATE TABLE `analytics_seo_metrics` (
+CREATE TABLE IF NOT EXISTS `analytics_seo_metrics` (
   `id` VARCHAR(64) NOT NULL,
   `metric_date` VARCHAR(32) NOT NULL,
   `clicks` INT NOT NULL DEFAULT 0,
@@ -323,8 +305,7 @@ CREATE TABLE `analytics_seo_metrics` (
   KEY `idx_seo_date` (`metric_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `analytics_seo_keywords`;
-CREATE TABLE `analytics_seo_keywords` (
+CREATE TABLE IF NOT EXISTS `analytics_seo_keywords` (
   `id` VARCHAR(64) NOT NULL,
   `keyword` VARCHAR(255) NOT NULL,
   `volume` INT NOT NULL DEFAULT 0,
@@ -338,8 +319,7 @@ CREATE TABLE `analytics_seo_keywords` (
   KEY `idx_keyword` (`keyword`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `analytics_search_engines`;
-CREATE TABLE `analytics_search_engines` (
+CREATE TABLE IF NOT EXISTS `analytics_search_engines` (
   `id` VARCHAR(64) NOT NULL,
   `name` VARCHAR(64) NOT NULL,
   `share_percent` DECIMAL(5,2) NOT NULL DEFAULT 0.00,
@@ -347,8 +327,7 @@ CREATE TABLE `analytics_search_engines` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `analytics_content_wordcount`;
-CREATE TABLE `analytics_content_wordcount` (
+CREATE TABLE IF NOT EXISTS `analytics_content_wordcount` (
   `id` VARCHAR(64) NOT NULL,
   `word_range` VARCHAR(64) NOT NULL,
   `completion_rate` INT NOT NULL DEFAULT 0,
@@ -357,8 +336,7 @@ CREATE TABLE `analytics_content_wordcount` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `analytics_content_decay`;
-CREATE TABLE `analytics_content_decay` (
+CREATE TABLE IF NOT EXISTS `analytics_content_decay` (
   `id` VARCHAR(64) NOT NULL,
   `title` VARCHAR(255) NOT NULL,
   `last_updated` VARCHAR(64) NOT NULL,
@@ -368,8 +346,7 @@ CREATE TABLE `analytics_content_decay` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `analytics_author_stats`;
-CREATE TABLE `analytics_author_stats` (
+CREATE TABLE IF NOT EXISTS `analytics_author_stats` (
   `id` VARCHAR(64) NOT NULL,
   `name` VARCHAR(128) NOT NULL,
   `role` VARCHAR(128) NOT NULL,
@@ -380,8 +357,7 @@ CREATE TABLE `analytics_author_stats` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `analytics_technical_audits`;
-CREATE TABLE `analytics_technical_audits` (
+CREATE TABLE IF NOT EXISTS `analytics_technical_audits` (
   `id` VARCHAR(64) NOT NULL,
   `health_score` INT NOT NULL DEFAULT 96,
   `grade` VARCHAR(16) NOT NULL DEFAULT 'A',
@@ -400,8 +376,7 @@ CREATE TABLE `analytics_technical_audits` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `analytics_competitors`;
-CREATE TABLE `analytics_competitors` (
+CREATE TABLE IF NOT EXISTS `analytics_competitors` (
   `id` VARCHAR(64) NOT NULL,
   `name` VARCHAR(128) NOT NULL,
   `share_of_voice` DECIMAL(5,2) NOT NULL DEFAULT 0.00,
@@ -411,8 +386,7 @@ CREATE TABLE `analytics_competitors` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `analytics_competitor_gaps`;
-CREATE TABLE `analytics_competitor_gaps` (
+CREATE TABLE IF NOT EXISTS `analytics_competitor_gaps` (
   `id` VARCHAR(64) NOT NULL,
   `keyword` VARCHAR(255) NOT NULL,
   `travel_radar_rank` INT NOT NULL DEFAULT 1,
@@ -422,8 +396,7 @@ CREATE TABLE `analytics_competitor_gaps` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `analytics_competitor_stories`;
-CREATE TABLE `analytics_competitor_stories` (
+CREATE TABLE IF NOT EXISTS `analytics_competitor_stories` (
   `id` VARCHAR(64) NOT NULL,
   `competitor` VARCHAR(128) NOT NULL,
   `headline` VARCHAR(255) NOT NULL,
@@ -433,8 +406,7 @@ CREATE TABLE `analytics_competitor_stories` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `analytics_conversions`;
-CREATE TABLE `analytics_conversions` (
+CREATE TABLE IF NOT EXISTS `analytics_conversions` (
   `id` VARCHAR(64) NOT NULL,
   `date_label` VARCHAR(32) NOT NULL,
   `newsletter` INT NOT NULL DEFAULT 0,
@@ -445,8 +417,7 @@ CREATE TABLE `analytics_conversions` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-DROP TABLE IF EXISTS `analytics_converting_articles`;
-CREATE TABLE `analytics_converting_articles` (
+CREATE TABLE IF NOT EXISTS `analytics_converting_articles` (
   `id` VARCHAR(64) NOT NULL,
   `title` VARCHAR(255) NOT NULL,
   `category` VARCHAR(128) NOT NULL,

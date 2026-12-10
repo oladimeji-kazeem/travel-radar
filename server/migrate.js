@@ -25,22 +25,25 @@ export async function runMigration() {
     connection = await mysql.createConnection(config);
     console.log('[Migration] Connected to MySQL server.');
 
-    const sqlFilePath = path.resolve(__dirname, '../database/radardeskdb_mysql.sql');
-    if (!fs.existsSync(sqlFilePath)) {
-      throw new Error(`Migration SQL file not found at: ${sqlFilePath}`);
+    // Safety check: ONLY run initial schema/seed SQL if database is brand new (articles table does not exist)
+    const [existingTables] = await connection.query("SHOW TABLES LIKE 'articles'");
+    if (existingTables.length === 0) {
+      const sqlFilePath = path.resolve(__dirname, '../database/radardeskdb_mysql.sql');
+      if (!fs.existsSync(sqlFilePath)) {
+        throw new Error(`Migration SQL file not found at: ${sqlFilePath}`);
+      }
+      console.log('[Migration] Fresh database detected — initializing schema from radardeskdb_mysql.sql...');
+      const sqlContent = fs.readFileSync(sqlFilePath, 'utf8');
+      await connection.query(sqlContent);
+    } else {
+      console.log('[Migration] Existing database detected — skipping destructive schema/seed file to preserve live data.');
     }
-
-    console.log('[Migration] Reading migration file: radardeskdb_mysql.sql');
-    const sqlContent = fs.readFileSync(sqlFilePath, 'utf8');
 
     console.log('[Migration] Ensuring table schema updates (wp_post_id, wp_post_url)...');
     try { await connection.query("ALTER TABLE articles ADD COLUMN wp_post_id INT NULL"); } catch (e) {}
     try { await connection.query("ALTER TABLE articles ADD COLUMN wp_post_url VARCHAR(500) NULL"); } catch (e) {}
 
-    console.log('[Migration] Executing migration schema and seed scripts...');
-    await connection.query(sqlContent);
-
-    console.log('[Migration] Applying role renames & removing deprecated HR role...');
+    console.log('[Migration] Applying non-destructive role renames & removing deprecated HR role...');
     const roleUpdates = [
       "UPDATE roles SET name = 'reporter' WHERE name = 'author'",
       "UPDATE roles SET name = 'editorial_ops' WHERE name = 'content_manager'",
@@ -60,7 +63,7 @@ export async function runMigration() {
       try { await connection.query(stmt); } catch (e) {}
     }
 
-    console.log('[Migration] SUCCESS! radardeskdb database and all tables migrated successfully.');
+    console.log('[Migration] SUCCESS! Non-destructive migration completed.');
     return true;
   } catch (error) {
     console.error('[Migration] Migration error:', error.message);

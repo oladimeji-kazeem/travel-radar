@@ -25,6 +25,7 @@ app.get('/api/health', async (req, res) => {
   const dbOk = await testConnection();
   res.json({
     status: 'ok',
+    version: '2026-12-10-wp-sync-v4',
     database: 'radardeskdb',
     connected: dbOk,
     timestamp: new Date().toISOString()

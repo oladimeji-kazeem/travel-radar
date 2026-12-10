@@ -3,20 +3,20 @@ import { useQuery } from "@tanstack/react-query";
 import { db } from "@/lib/db";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { 
-  ArrowLeft, 
-  Save, 
-  Eye, 
-  Columns, 
-  Edit3, 
-  BookOpen, 
-  Camera, 
-  CheckCircle2, 
-  AlertTriangle, 
-  Monitor, 
-  Tablet, 
-  Smartphone, 
-  X, 
+import {
+  ArrowLeft,
+  Save,
+  Eye,
+  Columns,
+  Edit3,
+  BookOpen,
+  Camera,
+  CheckCircle2,
+  AlertTriangle,
+  Monitor,
+  Tablet,
+  Smartphone,
+  X,
   Image as ImageIcon,
   Send,
   Sparkles,
@@ -56,7 +56,7 @@ type DevicePreview = "desktop" | "tablet" | "mobile";
 
 const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
   const { user, isAdmin, isContentManager, isRegionalEditor, isEditor } = useAuth();
-  
+
   // Core article states
   const [title, setTitle] = useState(article?.title || "");
   const [slug, setSlug] = useState(article?.slug || "");
@@ -105,7 +105,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
   const [liveWpId, setLiveWpId] = useState<number | null>(article?.wp_post_id || null);
   const [rejectionModalOpen, setRejectionModalOpen] = useState(false);
   const [rejectionNotes, setRejectionNotes] = useState("");
-  
+
   // Editorial comments state
   const [showCommentsSidebar, setShowCommentsSidebar] = useState(false);
   const [openCommentsCount, setOpenCommentsCount] = useState(0);
@@ -120,7 +120,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
   const [floatingCommentText, setFloatingCommentText] = useState("");
   const [floatingCommentCategory, setFloatingCommentCategory] = useState("feedback");
   const [submittingFloatingComment, setSubmittingFloatingComment] = useState(false);
-  
+
   // Image insertion modal state
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [insertImageUrl, setInsertImageUrl] = useState("");
@@ -279,7 +279,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
     setTargetImageEl(img);
     setModalImageUrl(img.src || "");
     setModalImageAlt(img.alt || "");
-    
+
     // Width
     const w = img.style.width || "100%";
     setModalImageWidth(w);
@@ -302,7 +302,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
     let cap = "";
     let cred = "";
     if (nextEl && nextEl.tagName === "P" && (
-      nextEl.style.fontStyle === "italic" || 
+      nextEl.style.fontStyle === "italic" ||
       nextEl.textContent?.includes("Photo:") ||
       nextEl.getAttribute("data-caption") === "true"
     )) {
@@ -364,8 +364,8 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
     const parentP = img.closest("p") || img.parentElement;
     const nextEl = parentP?.nextElementSibling as HTMLElement | null;
     const isExistingCaption = nextEl && nextEl.tagName === "P" && (
-      nextEl.style.fontStyle === "italic" || 
-      nextEl.textContent?.includes("Photo:") || 
+      nextEl.style.fontStyle === "italic" ||
+      nextEl.textContent?.includes("Photo:") ||
       nextEl.getAttribute("data-caption") === "true"
     );
     if (isExistingCaption && nextEl) nextEl.remove();
@@ -415,8 +415,8 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
     const parentP = img.closest("p") || img.parentElement;
     const nextEl = parentP?.nextElementSibling as HTMLElement | null;
     const isExistingCaption = nextEl && nextEl.tagName === "P" && (
-      nextEl.style.fontStyle === "italic" || 
-      nextEl.textContent?.includes("Photo:") || 
+      nextEl.style.fontStyle === "italic" ||
+      nextEl.textContent?.includes("Photo:") ||
       nextEl.getAttribute("data-caption") === "true"
     );
 
@@ -718,9 +718,9 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
     const rawText = quill
       ? quill.getText()
       : content
-          .replace(/<[^>]*>/g, ' ')
-          .replace(/&nbsp;|&#160;/gi, ' ')
-          .replace(/&[a-z0-9#]+;/gi, ' ');
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;|&#160;/gi, ' ')
+        .replace(/&[a-z0-9#]+;/gi, ' ');
     const cleaned = rawText.replace(/\u00A0/g, ' ').trim();
     if (!cleaned) return 0;
     return cleaned.split(/\s+/).filter(Boolean).length;
@@ -728,8 +728,11 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
 
   const readingTime = wordCount === 0 ? 0 : Math.max(1, Math.ceil(wordCount / 200));
 
+  const sanitizeHtmlSpaces = (html: string) =>
+    html ? html.replace(/&nbsp;|&#160;|\u00A0/gi, " ") : html;
+
   const handleQuillChange = (value: string) => {
-    setContent(value);
+    setContent(sanitizeHtmlSpaces(value));
     setEditorTextVersion((v) => v + 1);
   };
 
@@ -743,8 +746,8 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
     const quill = quillRef.current?.getEditor();
     if (quill) {
       const range = quill.getSelection(true) || { index: quill.getLength(), length: 0 };
-      
-      const captionText = insertImageCaption.trim() 
+
+      const captionText = insertImageCaption.trim()
         ? `${insertImageCaption.trim()}${insertImageCredit.trim() ? ` • Photo: ${insertImageCredit.trim()}` : ''}`
         : (insertImageCredit.trim() ? `Photo: ${insertImageCredit.trim()}` : '');
 
@@ -822,7 +825,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
       toast.error("Title and slug are required");
       return;
     }
-    
+
     const finalCategory = subcategoryId || parentCategoryId;
     if (!finalCategory) {
       toast.error("Please select a category for the article");
@@ -832,11 +835,12 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
     setSaving(true);
     try {
       const isLive = targetStatus === 'published';
+      const cleanedContent = content ? sanitizeHtmlSpaces(content) : null;
       const articleData = {
         title,
         slug,
         excerpt: excerpt || null,
-        content: content || null,
+        content: cleanedContent,
         image_url: imageUrl || null,
         image_credit: imageCredit || null,
         image_alt: imageAlt || null,
@@ -857,11 +861,11 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
         const { error } = await db.from("articles").update(articleData).eq("id", article.id);
         if (error) throw error;
         toast.success(
-          targetStatus === 'published' 
-            ? "Article published live!" 
-            : targetStatus === 'pending' 
-            ? "Article submitted for editorial review!" 
-            : "Draft saved successfully!"
+          targetStatus === 'published'
+            ? "Article published live!"
+            : targetStatus === 'pending'
+              ? "Article submitted for editorial review!"
+              : "Draft saved successfully!"
         );
       } else {
         const { data, error } = await db.from("articles").insert(articleData);
@@ -871,11 +875,11 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
           activeArticleId = inserted.id;
         }
         toast.success(
-          targetStatus === 'published' 
-            ? "Article published live!" 
-            : targetStatus === 'pending' 
-            ? "Article submitted for editorial review!" 
-            : "Draft created successfully!"
+          targetStatus === 'published'
+            ? "Article published live!"
+            : targetStatus === 'pending'
+              ? "Article submitted for editorial review!"
+              : "Draft created successfully!"
         );
       }
 
@@ -958,7 +962,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
         title,
         slug,
         excerpt: excerpt || null,
-        content: content || null,
+        content: content ? sanitizeHtmlSpaces(content) : null,
         image_url: imageUrl || null,
         image_credit: imageCredit || null,
         image_alt: imageAlt || null,
@@ -1009,7 +1013,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
         .from("articles")
         .update({ status: 'rejected', is_published: false, published_at: null })
         .eq("id", article.id);
-      
+
       if (error) throw error;
 
       // Trigger SMTP Rejection Email Notification
@@ -1209,10 +1213,10 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
       {imageUrl && (
         <div className="space-y-2">
           <div className="relative rounded-2xl overflow-hidden border border-border shadow-sm max-h-[460px]">
-            <img 
-              src={imageUrl} 
-              alt={imageAlt || title || "Cover Image"} 
-              className="w-full h-full object-cover" 
+            <img
+              src={imageUrl}
+              alt={imageAlt || title || "Cover Image"}
+              className="w-full h-full object-cover"
             />
           </div>
           {imageCredit && (
@@ -1232,7 +1236,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
 
       {/* Body Content with Prose Styling */}
       {content ? (
-        <div 
+        <div
           className="prose prose-lg max-w-none text-foreground leading-relaxed [&_img]:rounded-xl [&_img]:my-6 [&_img]:w-full [&_figure]:my-6 [&_figcaption]:text-xs [&_figcaption]:text-muted-foreground [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:italic [&_blockquote]:border-l-4 [&_blockquote]:border-[#20a6eb] [&_blockquote]:pl-4 [&_blockquote]:py-1 [&_blockquote]:italic [&_blockquote]:text-muted-foreground [&_blockquote]:my-6 [&_h1]:font-heading [&_h1]:font-bold [&_h1]:text-3xl [&_h1]:mt-8 [&_h1]:mb-4 [&_h2]:font-heading [&_h2]:font-bold [&_h2]:text-2xl [&_h2]:mt-8 [&_h2]:mb-4 [&_h3]:font-heading [&_h3]:font-semibold [&_h3]:text-xl [&_h3]:mt-6 [&_h3]:mb-3 [&_h4]:font-heading [&_h4]:font-semibold [&_h4]:text-lg [&_h4]:mt-4 [&_h4]:mb-2 [&_p]:mb-4 [&_p]:text-base [&_p]:leading-relaxed [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_a]:text-[#20a6eb] [&_a]:underline [&_iframe]:w-full [&_iframe]:aspect-video [&_iframe]:rounded-xl [&_iframe]:my-6 [&_pre]:bg-muted [&_pre]:p-4 [&_pre]:rounded-xl [&_pre]:my-6 [&_pre]:overflow-x-auto [&_code]:bg-muted [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-sm"
           dangerouslySetInnerHTML={{ __html: content }}
         />
@@ -1275,22 +1279,20 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
               <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl border border-border">
                 <button
                   onClick={() => setViewMode("edit")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    viewMode === "edit"
-                      ? "bg-background text-foreground shadow-sm"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${viewMode === "edit"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                    }`}
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>Canvas</span>
                 </button>
                 <button
                   onClick={() => setViewMode("preview")}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                    viewMode === "preview"
-                      ? "bg-background text-[#20a6eb] shadow-sm font-bold"
-                      : "text-muted-foreground hover:text-foreground"
-                  }`}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${viewMode === "preview"
+                    ? "bg-background text-[#20a6eb] shadow-sm font-bold"
+                    : "text-muted-foreground hover:text-foreground"
+                    }`}
                 >
                   <Eye className="w-3.5 h-3.5" />
                   <span>Preview Article</span>
@@ -1300,11 +1302,10 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
               {/* Editorial Handbook & Feedback Toggles */}
               <button
                 onClick={() => setShowHandbook(!showHandbook)}
-                className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-all ${
-                  showHandbook
-                    ? "bg-[#20a6eb]/15 border-[#20a6eb] text-[#20a6eb]"
-                    : "bg-muted/60 border-border text-muted-foreground hover:text-foreground"
-                }`}
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-all ${showHandbook
+                  ? "bg-[#20a6eb]/15 border-[#20a6eb] text-[#20a6eb]"
+                  : "bg-muted/60 border-border text-muted-foreground hover:text-foreground"
+                  }`}
                 title="Toggle Editorial Handbook & AP Style"
               >
                 <BookOpen className="w-3.5 h-3.5" />
@@ -1314,11 +1315,10 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
               <button
                 type="button"
                 onClick={() => setShowCommentsSidebar(!showCommentsSidebar)}
-                className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-all ${
-                  showCommentsSidebar
-                    ? "bg-amber-500/15 border-amber-500 text-amber-600 dark:text-amber-400 font-bold"
-                    : "bg-muted/60 border-border text-muted-foreground hover:text-foreground"
-                }`}
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg border transition-all ${showCommentsSidebar
+                  ? "bg-amber-500/15 border-amber-500 text-amber-600 dark:text-amber-400 font-bold"
+                  : "bg-muted/60 border-border text-muted-foreground hover:text-foreground"
+                  }`}
                 title="Editorial Feedback & Inline Comments"
               >
                 <MessageSquare className="w-3.5 h-3.5" />
@@ -1451,11 +1451,10 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                   </div>
                 </div>
 
-                <div className={`mx-auto transition-all ${
-                  devicePreview === "mobile" ? "max-w-[390px] border-4 border-border rounded-3xl p-2 bg-background shadow-2xl" :
+                <div className={`mx-auto transition-all ${devicePreview === "mobile" ? "max-w-[390px] border-4 border-border rounded-3xl p-2 bg-background shadow-2xl" :
                   devicePreview === "tablet" ? "max-w-[768px] border-2 border-border rounded-2xl p-2 bg-background shadow-xl" :
-                  "max-w-4xl"
-                }`}>
+                    "max-w-4xl"
+                  }`}>
                   {renderLivePreview()}
                 </div>
               </div>
@@ -1501,7 +1500,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                         <Camera className="w-3.5 h-3.5" /> Web Image
                       </button>
                     </div>
-                    <div 
+                    <div
                       className="relative bg-background rounded-xl border border-border focus-within:border-[#20a6eb] focus-within:ring-2 focus-within:ring-[#20a6eb]/20 transition-all shadow-sm"
                       onMouseMove={handleEditorMouseMove}
                       onMouseUp={handleEditorMouseUp}
@@ -1658,11 +1657,11 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                     {/* Live Thumbnail Preview with Hover Edit Actions */}
                     {imageUrl && (
                       <div className="relative rounded-xl overflow-hidden border border-border group max-h-56 mt-2">
-                        <img 
+                        <img
                           key={imageUrl}
-                          src={imageUrl} 
-                          alt="Cover preview" 
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" 
+                          src={imageUrl}
+                          alt="Cover preview"
+                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                           onLoad={(e) => {
                             (e.target as HTMLElement).style.display = 'block';
                           }}
@@ -1746,7 +1745,7 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                       </button>
                     </div>
 
-                    <div 
+                    <div
                       className="relative bg-background rounded-2xl border border-border focus-within:border-[#20a6eb] focus-within:ring-2 focus-within:ring-[#20a6eb]/20 transition-all shadow-sm"
                       onMouseMove={handleEditorMouseMove}
                       onMouseUp={handleEditorMouseUp}
@@ -1815,10 +1814,10 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                                 idx === 0
                                   ? "e.g. Delta Air Lines route cuts"
                                   : idx === 1
-                                  ? "e.g. Delta"
-                                  : idx === 2
-                                  ? "e.g. Delta Air Lines"
-                                  : "e.g. Winter flight schedule"
+                                    ? "e.g. Delta"
+                                    : idx === 2
+                                      ? "e.g. Delta Air Lines"
+                                      : "e.g. Winter flight schedule"
                               }
                               className="w-full px-3.5 py-2 bg-muted/40 border border-border rounded-xl text-xs outline-none focus:ring-2 focus:ring-[#20a6eb]/30 text-foreground"
                             />
@@ -1958,11 +1957,11 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
 
             {insertImageUrl && (
               <div className="rounded-xl overflow-hidden border border-border max-h-40">
-                <img 
+                <img
                   key={insertImageUrl}
-                  src={insertImageUrl} 
-                  alt="Preview" 
-                  className="w-full h-full object-cover" 
+                  src={insertImageUrl}
+                  alt="Preview"
+                  className="w-full h-full object-cover"
                   onLoad={(e) => {
                     (e.target as HTMLElement).style.display = 'block';
                   }}
@@ -2110,11 +2109,10 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                     key={item.val}
                     type="button"
                     onClick={() => setModalImageWidth(item.val)}
-                    className={`py-1.5 px-2 text-[11px] font-semibold rounded-lg border transition-all ${
-                      modalImageWidth === item.val
-                        ? "bg-[#20a6eb] text-white border-[#20a6eb] shadow-sm"
-                        : "bg-muted/40 text-foreground border-border hover:bg-muted"
-                    }`}
+                    className={`py-1.5 px-2 text-[11px] font-semibold rounded-lg border transition-all ${modalImageWidth === item.val
+                      ? "bg-[#20a6eb] text-white border-[#20a6eb] shadow-sm"
+                      : "bg-muted/40 text-foreground border-border hover:bg-muted"
+                      }`}
                   >
                     {item.label}
                   </button>
@@ -2138,11 +2136,10 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                       key={item.id}
                       type="button"
                       onClick={() => setModalImageAlign(item.id as any)}
-                      className={`flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg border text-xs font-medium transition-all ${
-                        isActive
-                          ? "bg-[#20a6eb]/10 border-[#20a6eb] text-[#20a6eb] font-semibold"
-                          : "bg-muted/30 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
-                      }`}
+                      className={`flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-lg border text-xs font-medium transition-all ${isActive
+                        ? "bg-[#20a6eb]/10 border-[#20a6eb] text-[#20a6eb] font-semibold"
+                        : "bg-muted/30 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+                        }`}
                     >
                       <Icon className="w-3.5 h-3.5" />
                       <span>{item.label}</span>
@@ -2201,11 +2198,10 @@ const ArticleEditor = ({ article, onClose }: ArticleEditorProps) => {
                     key={r.val}
                     type="button"
                     onClick={() => setModalImageRounded(r.val)}
-                    className={`px-3 py-1 text-xs rounded-lg border transition-all ${
-                      modalImageRounded === r.val
-                        ? "bg-primary/10 border-primary text-primary font-semibold"
-                        : "bg-muted/30 border-border text-muted-foreground hover:bg-muted"
-                    }`}
+                    className={`px-3 py-1 text-xs rounded-lg border transition-all ${modalImageRounded === r.val
+                      ? "bg-primary/10 border-primary text-primary font-semibold"
+                      : "bg-muted/30 border-border text-muted-foreground hover:bg-muted"
+                      }`}
                   >
                     {r.label}
                   </button>
